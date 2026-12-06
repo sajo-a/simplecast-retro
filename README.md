@@ -70,8 +70,10 @@ It prints `RESULT: PASS` and exits with code 0. `--version` prints the version.
 | Path | What it is |
 | --- | --- |
 | `src/RetroPlanner` | The app: text UI, data access, import and export |
-| `src/RetroPlanner.Engine` | Forecasting maths. No UI, database or file-format references, so it can be tested alone |
+| `src/RetroPlanner.Engine` | Forecasting and inventory-planning maths. No UI, database or file-format references, so it can be tested alone |
 | `tests/RetroPlanner.Tests` | xUnit tests |
+| `fixtures` | Language-neutral golden test cases (synthetic data) shared by every port of the engine |
+| `docs/methods` | The maths, with worked examples |
 | `docs/adr` | Architecture decision records |
 
 ## Licence

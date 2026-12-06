@@ -1,0 +1,501 @@
+{
+  "description": "Synthetic planning cases for a made-up company, Demo Hardware Co. Expected values come from an independent Python implementation of docs/methods/planning.md using the exact inverse normal (statistics.NormalDist). Compare to 0.01.",
+  "tolerance": 0.01,
+  "cases": [
+    {
+      "id": "A-stable-basic",
+      "sku": "DHC-BOLT-M8",
+      "note": "Flat demand, 30-day lead time, 95%, nothing on order",
+      "input": {
+        "forecast": [
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "sigma": 20,
+        "leadTimeDays": 30,
+        "serviceLevel": 0.95,
+        "onHand": 50,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 60.0,
+        "safetyStock": 46.5235,
+        "leadTimeDemand": 100.0,
+        "reorderPoint": 146.5235,
+        "orderUpToLevel": 246.5235,
+        "inventoryPosition": 50,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 196.5235,
+        "suggestedOrder": 197
+      }
+    },
+    {
+      "id": "B-trend-45-day-lead",
+      "sku": "DHC-HINGE-75",
+      "note": "Rising forecast, 45-day lead time pro-rated, pack of 12, stock on order",
+      "input": {
+        "forecast": [
+          80.0,
+          100.0,
+          120.0,
+          140.0,
+          160.0,
+          180.0,
+          200.0,
+          220.0,
+          240.0,
+          260.0,
+          280.0,
+          300.0
+        ],
+        "sigma": 15,
+        "leadTimeDays": 45,
+        "serviceLevel": 0.95,
+        "onHand": 60,
+        "onOrder": 40,
+        "packSize": 12,
+        "reviewPeriodMonths": 1,
+        "moq": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 75.0,
+        "safetyStock": 39.0111,
+        "leadTimeDemand": 130.0,
+        "reorderPoint": 169.0111,
+        "orderUpToLevel": 279.0111,
+        "inventoryPosition": 100,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 179.0111,
+        "suggestedOrder": 180
+      }
+    },
+    {
+      "id": "C-above-reorder-point",
+      "sku": "DHC-GLUE-500",
+      "note": "Plenty of stock: no order even though the order-up-to level is higher",
+      "input": {
+        "forecast": [
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "sigma": 20,
+        "leadTimeDays": 30,
+        "serviceLevel": 0.95,
+        "onHand": 150,
+        "onOrder": 0,
+        "reviewPeriodMonths": 1,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 60.0,
+        "safetyStock": 46.5235,
+        "leadTimeDemand": 100.0,
+        "reorderPoint": 146.5235,
+        "orderUpToLevel": 246.5235,
+        "inventoryPosition": 150,
+        "atOrBelowReorderPoint": false,
+        "rawOrderQuantity": 0.0,
+        "suggestedOrder": 0.0
+      }
+    },
+    {
+      "id": "D-moq-binding",
+      "sku": "DHC-WASHER-10",
+      "note": "Small need raised to a 500-unit MOQ",
+      "input": {
+        "forecast": [
+          40.0,
+          40.0,
+          40.0,
+          40.0,
+          40.0,
+          40.0
+        ],
+        "sigma": 8,
+        "leadTimeDays": 14,
+        "serviceLevel": 0.9,
+        "onHand": 30,
+        "moq": 500,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.281552,
+        "protectionDays": 44.0,
+        "safetyStock": 12.4163,
+        "leadTimeDemand": 18.6667,
+        "reorderPoint": 31.083,
+        "orderUpToLevel": 71.083,
+        "inventoryPosition": 30,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 41.083,
+        "suggestedOrder": 500
+      }
+    },
+    {
+      "id": "E-moq-and-pack",
+      "sku": "DHC-SCREW-4X40",
+      "note": "76.5 needed: raised to MOQ 100, then rounded up to packs of 24 = 120",
+      "input": {
+        "forecast": [
+          60.0,
+          60.0,
+          60.0,
+          60.0,
+          60.0,
+          60.0
+        ],
+        "sigma": 10,
+        "leadTimeDays": 20,
+        "serviceLevel": 0.9,
+        "onHand": 40,
+        "moq": 100,
+        "packSize": 24,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0
+      },
+      "expected": {
+        "z": 1.281552,
+        "protectionDays": 50.0,
+        "safetyStock": 16.5448,
+        "leadTimeDemand": 40.0,
+        "reorderPoint": 56.5448,
+        "orderUpToLevel": 116.5448,
+        "inventoryPosition": 40,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 76.5448,
+        "suggestedOrder": 120
+      }
+    },
+    {
+      "id": "F-zero-lead-time",
+      "sku": "DHC-TAPE-48",
+      "note": "Collected locally: lead time 0, safety stock covers the review period only",
+      "input": {
+        "forecast": [
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0,
+          30.0
+        ],
+        "sigma": 6,
+        "leadTimeDays": 0,
+        "serviceLevel": 0.95,
+        "onHand": 5,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 30.0,
+        "safetyStock": 9.8691,
+        "leadTimeDemand": 0,
+        "reorderPoint": 9.8691,
+        "orderUpToLevel": 39.8691,
+        "inventoryPosition": 5,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 34.8691,
+        "suggestedOrder": 35
+      }
+    },
+    {
+      "id": "G-high-service-99_5",
+      "sku": "DHC-FUSE-13A",
+      "note": "99.5% service uses the upper-tail branch of the inverse normal",
+      "input": {
+        "forecast": [
+          25.0,
+          25.0,
+          25.0,
+          25.0,
+          25.0,
+          25.0
+        ],
+        "sigma": 9,
+        "leadTimeDays": 21,
+        "serviceLevel": 0.995,
+        "onHand": 12,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 2.575829,
+        "protectionDays": 51.0,
+        "safetyStock": 30.2262,
+        "leadTimeDemand": 17.5,
+        "reorderPoint": 47.7262,
+        "orderUpToLevel": 72.7262,
+        "inventoryPosition": 12,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 60.7262,
+        "suggestedOrder": 61
+      }
+    },
+    {
+      "id": "H-zero-sigma",
+      "sku": "DHC-CONTRACT-KIT",
+      "note": "Contracted fixed demand: no forecast error, so no safety stock",
+      "input": {
+        "forecast": [
+          50.0,
+          50.0,
+          50.0,
+          50.0,
+          50.0,
+          50.0
+        ],
+        "sigma": 0,
+        "leadTimeDays": 30,
+        "serviceLevel": 0.95,
+        "onHand": 40,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 60.0,
+        "safetyStock": 0.0,
+        "leadTimeDemand": 50.0,
+        "reorderPoint": 50.0,
+        "orderUpToLevel": 100.0,
+        "inventoryPosition": 40,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 60.0,
+        "suggestedOrder": 60
+      }
+    },
+    {
+      "id": "I-intermittent-low",
+      "sku": "DHC-PUMP-SPARE",
+      "note": "Slow mover with fractional forecast, 60-day lead time",
+      "input": {
+        "forecast": [
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          0.6
+        ],
+        "sigma": 1.1,
+        "leadTimeDays": 60,
+        "serviceLevel": 0.9,
+        "onHand": 0,
+        "reviewPeriodMonths": 1,
+        "onOrder": 0,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.281552,
+        "protectionDays": 90.0,
+        "safetyStock": 2.4417,
+        "leadTimeDemand": 1.2,
+        "reorderPoint": 3.6417,
+        "orderUpToLevel": 4.2417,
+        "inventoryPosition": 0,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 4.2417,
+        "suggestedOrder": 5
+      }
+    },
+    {
+      "id": "J-two-month-review",
+      "sku": "DHC-PAINT-WHT",
+      "note": "Ordered every 2 months: protection period is lead time + 60 days",
+      "input": {
+        "forecast": [
+          60,
+          55,
+          70,
+          90,
+          120,
+          160,
+          180,
+          170,
+          130,
+          95,
+          75,
+          65
+        ],
+        "sigma": 22,
+        "leadTimeDays": 35,
+        "serviceLevel": 0.95,
+        "onHand": 90,
+        "onOrder": 0,
+        "reviewPeriodMonths": 2,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 95.0,
+        "safetyStock": 64.3948,
+        "leadTimeDemand": 69.1667,
+        "reorderPoint": 133.5615,
+        "orderUpToLevel": 264.3948,
+        "inventoryPosition": 90,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 174.3948,
+        "suggestedOrder": 175
+      }
+    },
+    {
+      "id": "K-exactly-at-reorder-point",
+      "sku": "DHC-CHAIN-6MM",
+      "note": "Inventory position equals the reorder point (sigma 0): an order is due",
+      "input": {
+        "forecast": [
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "sigma": 0,
+        "leadTimeDays": 30,
+        "serviceLevel": 0.95,
+        "onHand": 60,
+        "onOrder": 40,
+        "reviewPeriodMonths": 1,
+        "moq": null,
+        "packSize": null
+      },
+      "expected": {
+        "z": 1.644854,
+        "protectionDays": 60.0,
+        "safetyStock": 0.0,
+        "leadTimeDemand": 100.0,
+        "reorderPoint": 100.0,
+        "orderUpToLevel": 200.0,
+        "inventoryPosition": 100,
+        "atOrBelowReorderPoint": true,
+        "rawOrderQuantity": 100.0,
+        "suggestedOrder": 100
+      }
+    }
+  ],
+  "ranges": [
+    {
+      "id": "A-stable-basic-range",
+      "forecast": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "sigma": 20,
+      "serviceLevel": 0.95,
+      "expected": [
+        {
+          "month": 1,
+          "low": 67.1029,
+          "high": 132.8971
+        },
+        {
+          "month": 2,
+          "low": 53.4765,
+          "high": 146.5235
+        },
+        {
+          "month": 3,
+          "low": 43.0206,
+          "high": 156.9794
+        },
+        {
+          "month": 4,
+          "low": 34.2059,
+          "high": 165.7941
+        },
+        {
+          "month": 5,
+          "low": 26.4399,
+          "high": 173.5601
+        },
+        {
+          "month": 6,
+          "low": 19.419,
+          "high": 180.581
+        }
+      ]
+    },
+    {
+      "id": "I-intermittent-range-floor",
+      "forecast": [
+        0.6,
+        0.6,
+        0.6,
+        0.6
+      ],
+      "sigma": 1.1,
+      "serviceLevel": 0.9,
+      "expected": [
+        {
+          "month": 1,
+          "low": 0.0,
+          "high": 2.0097
+        },
+        {
+          "month": 2,
+          "low": 0.0,
+          "high": 2.5936
+        },
+        {
+          "month": 3,
+          "low": 0.0,
+          "high": 3.0417
+        },
+        {
+          "month": 4,
+          "low": 0.0,
+          "high": 3.4194
+        }
+      ]
+    }
+  ]
+}
