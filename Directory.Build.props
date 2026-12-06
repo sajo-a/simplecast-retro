@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <Product>SimpleCast RetroPlanner</Product>
     <Copyright>Copyright (c) 2026 Ojas Amalnerkar</Copyright>
     <!-- Keep only English resources from libraries; smaller exe. -->

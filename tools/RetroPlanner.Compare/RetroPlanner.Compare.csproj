@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Accuracy comparison against the old web tool's method. A development tool only:
+       it is not part of the RetroPlanner exe or the release zip. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RetroPlanner.Compare</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RetroPlanner.Engine\RetroPlanner.Engine.csproj" />
+    <ProjectReference Include="..\..\src\RetroPlanner.Data\RetroPlanner.Data.csproj" />
+  </ItemGroup>
+
+</Project>

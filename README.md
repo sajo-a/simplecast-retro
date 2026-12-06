@@ -4,12 +4,15 @@ A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
 
-> **Status: M4, charts and polish.** Keep several organisations apart, import a SKU
-> master and sales history from CSV or Excel with a preview and undo, forecast every SKU
-> with a method chosen by holdout error, see each SKU's sales and forecast as a chart,
-> and get safety stock, reorder points and a reorder list with order quantities, all
-> exportable to Excel. Help screens, a high-contrast mode and a made-up demo company
-> are built in. The v1.0 release follows in M5.
+> **Version 1.0.** Keep several organisations apart, import a SKU master and sales
+> history from CSV or Excel with a preview and undo, forecast every SKU with a method
+> chosen by holdout error, see each SKU's sales and forecast as a chart, and get safety
+> stock, reorder points and a reorder list with order quantities, all exportable to
+> Excel. Help screens, a high-contrast mode and a made-up demo company are built in.
+>
+> On the project's made-up test data, forecast error is 28% to 44% lower than the earlier
+> web tool's. See [docs/accuracy-comparison.md](docs/accuracy-comparison.md) for how
+> this was measured and its limits.
 
 ## Privacy
 
@@ -24,6 +27,24 @@ Everything you import, every forecast and the colour setting are kept in one SQL
 file, `retroplanner.db`, in the data folder (see [Where data is kept](#where-data-is-kept)).
 To back up or move your data, close RetroPlanner and copy that folder. Excel exports go
 only where you save them. **Help → Privacy and your data** shows the data folder in use.
+
+Checked for v1.0: neither RetroPlanner's own code nor its database, Excel and CSV
+libraries contain any network code. Terminal.Gui, the screen library, includes a
+Unicode lookup client used only by its character-map control. RetroPlanner doesn't use that
+control, so the client never runs.
+
+## Download
+
+From the [Releases](https://github.com/sajo-a/simplecast-retro/releases) page, download
+`RetroPlanner-1.0.0-win-x64.zip` and its `.sha256` file. Check the zip before opening it:
+
+```powershell
+(Get-FileHash .\RetroPlanner-1.0.0-win-x64.zip -Algorithm SHA256).Hash
+```
+
+The result must match the text in the `.sha256` file (ignoring upper and lower case).
+Then extract the zip to a folder of your own, for example `Documents\RetroPlanner`, and run
+`RetroPlanner.exe` from there.
 
 ## Running it
 
@@ -193,6 +214,16 @@ file. Check that the packaged exe can use its database and Excel libraries:
 
 It prints `RESULT: PASS` and exits with code 0. `--version` prints the version.
 
+To build the release zip and its checksum (it runs the tests, publishes, checks the exe's
+version and smoke test, then zips the exe with the README, licence, notices and changelog):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
+```
+
+The accuracy comparison with the earlier web tool runs with
+`dotnet run --project tools/RetroPlanner.Compare`.
+
 ## Project layout
 
 | Path | What it is |
@@ -201,8 +232,11 @@ It prints `RESULT: PASS` and exits with code 0. `--version` prints the version.
 | `src/RetroPlanner.Data` | The database, file reading, imports, undo and the demo company. No UI references |
 | `src/RetroPlanner.Engine` | Forecasting and inventory-planning maths. No UI, database or file-format references, so it can be tested alone |
 | `tests/RetroPlanner.Tests` | xUnit tests |
+| `tools/RetroPlanner.Compare` | Accuracy comparison with the earlier web tool's method. Not shipped |
+| `scripts` | `release.ps1`: builds the release zip and checksum |
 | `fixtures` | Language-neutral golden test cases and synthetic import files |
 | `docs/methods` | The maths, with worked examples: forecasting and planning |
+| `docs/accuracy-comparison.md` | How RetroPlanner's accuracy compares with the earlier web tool, and the limits of that test |
 | `docs/adr` | Architecture decision records |
 
 ## Licence

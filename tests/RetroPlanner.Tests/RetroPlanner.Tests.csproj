@@ -20,11 +20,14 @@
   <ItemGroup>
     <None Include="..\..\fixtures\**\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\fixtures\**\*.csv" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Published accuracy numbers, checked against the comparison tool. -->
+    <None Include="..\..\docs\accuracy-results.md" Link="docs\accuracy-results.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RetroPlanner.Engine\RetroPlanner.Engine.csproj" />
     <ProjectReference Include="..\..\src\RetroPlanner.Data\RetroPlanner.Data.csproj" />
+    <ProjectReference Include="..\..\tools\RetroPlanner.Compare\RetroPlanner.Compare.csproj" />
   </ItemGroup>
 
 </Project>
