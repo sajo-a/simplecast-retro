@@ -13,6 +13,8 @@ internal static class AboutDialog
         $"""
         {AppInfo.Name}
         Version {AppInfo.Version} · engine {EngineInfo.Version}
+        {AppInfo.Copyright}
+        {AppInfo.Tagline}
 
         Monthly SKU forecasts, safety stock and reorder
         suggestions from your own sales history.

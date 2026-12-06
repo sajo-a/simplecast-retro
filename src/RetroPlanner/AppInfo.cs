@@ -7,6 +7,8 @@ internal static class AppInfo
 {
     public const string Name = "SimpleCast RetroPlanner";
     public const string ShortName = "RetroPlanner";
+    public const string Copyright = "© Ojas Amalnerkar";
+    public const string Tagline = "Very Free and Not-A-SaaS";
     public const string Licence = "MIT Licence";
     public const string Privacy =
         "RetroPlanner makes no network connections. Your data stays in the .db file you choose.";
