@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The engine has no UI, database or file-format references, so it can be
+       unit-tested alone and reused by other front ends. -->
+  <PropertyGroup>
+    <RootNamespace>RetroPlanner.Engine</RootNamespace>
+  </PropertyGroup>
+
+</Project>
