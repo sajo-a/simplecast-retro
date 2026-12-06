@@ -9,7 +9,7 @@ namespace RetroPlanner.Data;
 /// </summary>
 public sealed class Database
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     private readonly string _connectionString;
 
@@ -74,6 +74,15 @@ public sealed class Database
             using var tx = connection.BeginTransaction();
             Execute(connection, tx, Schema.V2);
             Execute(connection, tx, "PRAGMA user_version = 2;");
+            tx.Commit();
+            version = 2;
+        }
+
+        if (version < 3)
+        {
+            using var tx = connection.BeginTransaction();
+            Execute(connection, tx, Schema.V3);
+            Execute(connection, tx, "PRAGMA user_version = 3;");
             tx.Commit();
         }
     }
@@ -222,6 +231,14 @@ internal static class Schema
             range_low   REAL NOT NULL,
             range_high  REAL NOT NULL,
             PRIMARY KEY (run_id, sku_id, period)
+        ) WITHOUT ROWID;
+        """;
+
+    /// <summary>App-wide preferences, such as the colour scheme, kept with the data.</summary>
+    public const string V3 = """
+        CREATE TABLE app_setting (
+            key    TEXT PRIMARY KEY,
+            value  TEXT NOT NULL
         ) WITHOUT ROWID;
         """;
 }

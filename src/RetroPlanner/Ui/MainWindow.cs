@@ -21,6 +21,7 @@ internal sealed class MainWindow : Runnable
     private SkuMasterView? _skus;
     private ForecastView? _forecasts;
     private ReorderView? _reorder;
+    private readonly MenuItem _colours;
 
     public MainWindow(IApplication app, Database db)
     {
@@ -33,6 +34,7 @@ internal sealed class MainWindow : Runnable
         BorderStyle = LineStyle.None;
         SchemeName = Theme.Desktop;
 
+        _colours = new MenuItem(ColoursLabel(), Key.Empty, ToggleColours);
         var menu = new MenuBar(
         [
             new MenuBarItem("_File",
@@ -49,6 +51,7 @@ internal sealed class MainWindow : Runnable
                 new MenuItem("_SKU master", Key.F2, ShowSkus),
                 new MenuItem("_Forecasts", Key.F7, ShowForecasts),
                 new MenuItem("_Reorder list", Key.F8, ShowReorder),
+                _colours,
             ]),
             new MenuBarItem("F_orecast",
             [
@@ -56,13 +59,16 @@ internal sealed class MainWindow : Runnable
             ]),
             new MenuBarItem("_Help",
             [
-                new MenuItem("_About...", Key.F1, ShowAbout),
+                new MenuItem("_Help topics...", Key.F1, ShowHelp),
+                new MenuItem("_Reading the chart...", Key.Empty, () => HelpDialog.Show(_app, "Reading the chart")),
+                new MenuItem("_Privacy and your data...", Key.Empty, () => HelpDialog.Show(_app, "Privacy and your data")),
+                new MenuItem("_About...", Key.Empty, ShowAbout),
             ]),
         ]);
 
         var status = new StatusBar(
         [
-            new Shortcut(Key.F1, "Help", ShowAbout) { BindKeyToApplication = true },
+            new Shortcut(Key.F1, "Help", ShowHelp) { BindKeyToApplication = true },
             new Shortcut(Key.F2, "SKUs", ShowSkus) { BindKeyToApplication = true },
             new Shortcut(Key.F3, "Import", () => Import(ImportKind.Sales)) { BindKeyToApplication = true },
             new Shortcut(Key.F5, "Forecast", RunForecast) { BindKeyToApplication = true },
@@ -233,6 +239,32 @@ internal sealed class MainWindow : Runnable
     }
 
     private void ShowAbout() => AboutDialog.Show(_app);
+
+    private void ShowHelp() => HelpDialog.Show(_app);
+
+    private static string ColoursLabel() =>
+        Theme.Mode == ColourMode.Classic ? "_High-contrast colours" : "_Classic blue colours";
+
+    /// <summary>Switches between classic blue and high contrast, saves the choice and redraws every screen.</summary>
+    private void ToggleColours()
+    {
+        var mode = Theme.Mode == ColourMode.Classic ? ColourMode.HighContrast : ColourMode.Classic;
+        Theme.Apply(mode);
+        try
+        {
+            new SettingsRepository(_db).Set(SettingsRepository.ColourScheme, mode.ToString());
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException)
+        {
+            Dialogs.Error(_app, Dialogs.Wrap($"The colours changed but could not be saved for next time: {ex.Message}", 60));
+        }
+
+        _colours.Title = ColoursLabel();
+        _skus?.Reload();
+        _forecasts?.Reload();
+        _reorder?.Reload();
+        SetNeedsDraw();
+    }
 
     private void Quit() => _app.RequestStop();
 }

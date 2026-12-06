@@ -25,6 +25,31 @@ public sealed class ForecastRepository(Database db)
         return ReadRuns(cmd).SingleOrDefault() ?? throw new RetroPlannerException($"Forecast run {runId} no longer exists.");
     }
 
+    /// <summary>
+    /// A SKU's monthly sales as the forecast saw them: from its first sale to
+    /// <paramref name="lastPeriod"/>, months without sales as 0 and negative months as 0.
+    /// Read from the sales as they are now, so an import after the run shows here.
+    /// </summary>
+    public IReadOnlyList<(string Period, double Qty)> SalesHistory(long orgId, long skuId, string lastPeriod)
+    {
+        using var c = db.Connect();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT period, qty FROM sales WHERE org_id = $org AND sku_id = $sku;";
+        cmd.Parameters.AddWithValue("$org", orgId);
+        cmd.Parameters.AddWithValue("$sku", skuId);
+        var months = new List<(YearMonth, double)>();
+        using (var r = cmd.ExecuteReader())
+        {
+            while (r.Read())
+            {
+                months.Add((ForecastService.ToYearMonth(r.GetString(0)), r.GetDouble(1)));
+            }
+        }
+
+        var series = SeriesPreparer.Prepare(months, ForecastService.ToYearMonth(lastPeriod));
+        return series.Values.Select((q, i) => (series.Start.AddMonths(i).ToString(), q)).ToList();
+    }
+
     /// <summary>True when an import was committed or undone after the run, so its forecasts may be out of date.</summary>
     public bool DataChangedSince(ForecastRun run)
     {

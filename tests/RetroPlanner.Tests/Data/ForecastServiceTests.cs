@@ -121,7 +121,7 @@ public sealed class ForecastServiceTests : IDisposable
         Assert.Equal("Kept", new OrgRepository(db).List().Single().Name);
         Assert.Null(new ForecastRepository(db).LatestRun(1));
         using var check = db.Connect();
-        Assert.Equal(2L, Database.Scalar(check, "PRAGMA user_version;"));
+        Assert.Equal((long)Database.SchemaVersion, Database.Scalar(check, "PRAGMA user_version;"));
     }
 
     public void Dispose() => _t.Dispose();

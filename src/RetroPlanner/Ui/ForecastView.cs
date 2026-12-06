@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using RetroPlanner.Data;
+using RetroPlanner.Data.Charts;
 using RetroPlanner.Data.Forecasts;
 using RetroPlanner.Data.Planning;
 using RetroPlanner.Engine.Forecasting;
@@ -104,10 +105,7 @@ internal sealed class ForecastView : Window
         columns[$"Next {run.Horizon} mo"] = f => Num(f.Months.Sum(m => m.Forecast));
         _table.Table = new EnumerableTableSource<SkuForecast>(_rows, columns);
 
-        var low = new Scheme(new Terminal.Gui.Drawing.Attribute(ColorName16.BrightYellow, ColorName16.Blue))
-        {
-            Focus = new Terminal.Gui.Drawing.Attribute(ColorName16.Black, ColorName16.Cyan),
-        };
+        var low = Theme.Flag();
         _table.Style.GetOrCreateColumnStyle(5).ColorGetter = a => Equals(a.CellValue, "Low") ? low : null;
         for (int col = 6; col < columns.Count; col++)
         {
@@ -130,9 +128,19 @@ internal sealed class ForecastView : Window
 /// <summary>One SKU's forecast: why the method won, every candidate's score, the months and their range.</summary>
 internal static class ForecastDetailDialog
 {
+    /// <summary>Rows the chart takes at the top of the dialog: bars, axis and month labels.</summary>
+    private const int ChartHeight = 11;
+
+    /// <summary>Sales months listed in the monthly table before the forecast months.</summary>
+    private const int TableSalesMonths = 12;
+
     public static void Show(IApplication app, Database db, Org org, SkuForecast f)
     {
-        using var dialog = new Dialog { Title = $"Forecast: {f.SkuCode}", Width = Dim.Percent(90), Height = Dim.Percent(90) };
+        string lastSales = Period.Add(f.HistoryStart, f.HistoryMonths - 1);
+        var sales = new ForecastRepository(db).SalesHistory(org.Id, f.SkuId, lastSales);
+        using var dialog = new Dialog { Title = $"Forecast: {f.SkuCode}", Width = Dim.Percent(94), Height = Dim.Percent(94) };
+        var chart = new ChartView(DemandChart.Months(sales, f.Months)) { X = 1, Y = 0, Width = Dim.Fill(1), Height = ChartHeight };
+        var legend = new Label { X = 1, Y = ChartHeight, Width = Dim.Fill(1), Text = DemandChart.Legend };
         var lines = new ObservableCollection<string>
         {
             $"{f.SkuCode}  {f.Description}",
@@ -160,16 +168,21 @@ internal static class ForecastDetailDialog
         lines.Add(string.Empty);
         lines.Add($"Parameters re-tuned on all {f.HistoryMonths} months: {Params(f.Method, f.Parameters)}");
         lines.Add(string.Empty);
-        lines.Add($"{"Month",-10} {"Forecast",10} {"Range low",10} {"Range high",11}");
+        lines.Add($"{"Month",-10} {"Sales",10} {"Forecast",10} {"Range low",10} {"Range high",11}");
+        foreach (var (period, qty) in sales.TakeLast(TableSalesMonths))
+        {
+            lines.Add($"{Period.Label(period),-10} {qty,10:#,0.#}");
+        }
+
         foreach (var m in f.Months)
         {
-            lines.Add($"{Period.Label(m.Period),-10} {m.Forecast,10:#,0.#} {m.Low,10:#,0.#} {m.High,11:#,0.#}");
+            lines.Add($"{Period.Label(m.Period),-10} {string.Empty,10} {m.Forecast,10:#,0.#} {m.Low,10:#,0.#} {m.High,11:#,0.#}");
         }
 
         lines.Add(string.Empty);
         lines.Add("The range is forecast +/- z x sigma x sqrt(month ahead), with z from the SKU's service level.");
 
-        var list = new ListView { X = 1, Y = 1, Width = Dim.Fill(1), Height = Dim.Fill(3) };
+        var list = new ListView { X = 1, Y = ChartHeight + 1, Width = Dim.Fill(1), Height = Dim.Fill(3) };
         list.SetSource(lines);
         var method = Dialogs.Button("_Method override...");
         var close = Dialogs.Button("_Close");
@@ -183,7 +196,7 @@ internal static class ForecastDetailDialog
             ChooseOverride(app, db, org, f);
         };
         close.Accepting += (_, e) => { e.Handled = true; app.RequestStop(dialog); };
-        dialog.Add(list, method, close);
+        dialog.Add(chart, legend, list, method, close);
         list.SetFocus();
         app.Run(dialog);
     }

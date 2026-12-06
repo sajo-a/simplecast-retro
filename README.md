@@ -4,11 +4,12 @@ A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
 
-> **Status: M3, planning.** Keep several organisations apart, import a SKU master and
-> sales history from CSV or Excel with a preview and undo, forecast every SKU with a
-> method chosen by holdout error, and get safety stock, reorder points and a reorder
-> list with order quantities, all exportable to Excel. A made-up demo company is built
-> in. Charts and a high-contrast mode arrive in M4.
+> **Status: M4, charts and polish.** Keep several organisations apart, import a SKU
+> master and sales history from CSV or Excel with a preview and undo, forecast every SKU
+> with a method chosen by holdout error, see each SKU's sales and forecast as a chart,
+> and get safety stock, reorder points and a reorder list with order quantities, all
+> exportable to Excel. Help screens, a high-contrast mode and a made-up demo company
+> are built in. The v1.0 release follows in M5.
 
 ## Privacy
 
@@ -19,6 +20,11 @@ firewall: `RetroPlanner.exe` makes no outbound connections. Windows itself
 (SmartScreen, Defender) may check a downloaded file; that traffic comes from Windows,
 not from RetroPlanner.
 
+Everything you import, every forecast and the colour setting are kept in one SQLite
+file, `retroplanner.db`, in the data folder (see [Where data is kept](#where-data-is-kept)).
+To back up or move your data, close RetroPlanner and copy that folder. Excel exports go
+only where you save them. **Help → Privacy and your data** shows the data folder in use.
+
 ## Running it
 
 - Windows 10 or 11, x64. Nothing else needs to be installed.
@@ -27,7 +33,7 @@ not from RetroPlanner.
 
 | Key | Action |
 | --- | --- |
-| F1 | About / Help |
+| F1 | Help topics |
 | F2 | SKU master |
 | F3 | Import sales |
 | F5 | Run forecast |
@@ -37,9 +43,19 @@ not from RetroPlanner.
 | F9 | Export to Excel |
 | F10 | Menu |
 | Alt+X | Exit |
-| Enter | Edit the selected SKU (SKU master, reorder list), or open a forecast's detail |
+| Enter | Edit the selected SKU (SKU master, reorder list), or open a forecast's detail and chart |
+| C | Chart and detail for the selected SKU (reorder list) |
+| Esc | Close a dialog without saving |
 
-The mouse works too. More keys arrive with the features behind them.
+The mouse works too.
+
+**Help (F1)** has topics on getting started, keys, screens and colours, importing, how
+forecasts are chosen, how orders are worked out, reading the chart, privacy and the
+method references. **Help → About** shows the version and licence.
+
+**Colours:** **View → High-contrast colours** switches to white on black with bright
+yellow and cyan highlights, for low vision, glare or a projector; **View → Classic blue
+colours** switches back. The choice is saved with your data.
 
 ### Importing data
 
@@ -94,9 +110,25 @@ from the months up to the last closed month. For each SKU RetroPlanner:
 - picks the lowest MAPE (WAPE when a held-out month is 0), keeps last run's method
   unless the new winner is more than 10% better, and forecasts with the winner.
 
-**F7** lists the results. Enter on a SKU shows why its method won, every candidate's
-score and parameters, the months ahead with a planning range, and lets you force a
-method for that SKU. The full method, with formulas, is in
+**F7** lists the results. Enter on a SKU shows a block-character chart of its monthly
+sales and forecast with the planning range, why its method won, every candidate's score
+and parameters, the last 12 months of sales and the months ahead, and lets you force a
+method for that SKU.
+
+```
+100┤
+   │            █ █                     ▒ ░ ░ ░
+   │            █ █ █                   ▓ ▒ ▒ ░ ░
+ 50┤          █ █ █ █ █ █             █ ▓ ▓ ▒ ▒ ▒ ░
+   │      █ █ █ █ █ █ █ █ █       █ █ █ ▓ ▓ ▓ ▓ ▒ ░
+   │█ _ █ █ █ █ █ █ █ █ █ █ █ _ █ █ █ █ ▓ ▓ ▓ ▓ ▓ ▒
+  0└──────────────────────────────────────────────────────
+    Jun 25        2026                    2027
+```
+
+Demo SKU DHC-1010: `█` is sales, `▓` the forecast, `▒` / `░` the planning range below
+and above the forecast, and `_` a month under half a step. When the window is too narrow for every month, the oldest sales months are
+left out. The full method, with formulas, is in
 [docs/methods/forecasting.md](docs/methods/forecasting.md).
 
 ### Reorder list and export
@@ -118,6 +150,29 @@ and worked examples are in [docs/methods/planning.md](docs/methods/planning.md).
 
 **F9** saves one Excel workbook for the organisation: a summary, the forecasts, every
 forecast month with its range, every method's holdout score, and the reorder plan.
+
+## Method references
+
+The methods are standard ones; RetroPlanner's exact rules and formulas, with worked
+examples, are in [docs/methods/forecasting.md](docs/methods/forecasting.md) and
+[docs/methods/planning.md](docs/methods/planning.md).
+
+- Hyndman, R.J. and Athanasopoulos, G. (2021). *Forecasting: Principles and Practice*,
+  3rd edition. OTexts. <https://otexts.com/fpp3/>. SES, Holt, damped trend,
+  Holt-Winters and forecast accuracy measures.
+- Gardner, E.S. and McKenzie, E. (1985). Forecasting trends in time series.
+  *Management Science* 31(10), 1237–1246. Damped trend.
+- Winters, P.R. (1960). Forecasting sales by exponentially weighted moving averages.
+  *Management Science* 6(3), 324–342. Seasonal (Holt-Winters) method.
+- Croston, J.D. (1972). Forecasting and stock control for intermittent demands.
+  *Operational Research Quarterly* 23(3), 289–303.
+- Syntetos, A.A. and Boylan, J.E. (2005). The accuracy of intermittent demand
+  estimates. *International Journal of Forecasting* 21(2), 303–314. SBA.
+- Silver, E.A., Pyke, D.F. and Thomas, D.J. (2017). *Inventory and Production
+  Management in Supply Chains*, 4th edition. CRC Press. Periodic review, safety stock
+  and the order-up-to level.
+- Acklam, P.J. (2003). An algorithm for computing the inverse normal cumulative
+  distribution function. The z value for a service level.
 
 ## Building from source
 

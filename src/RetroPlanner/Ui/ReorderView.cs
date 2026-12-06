@@ -4,6 +4,7 @@ using RetroPlanner.Data.Export;
 using RetroPlanner.Data.Planning;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
+using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
@@ -50,12 +51,20 @@ internal sealed class ReorderView : Window
             e.Handled = true;
             Edit();
         };
+        _table.KeyDown += (_, key) =>
+        {
+            if (key == Key.C || key == Key.C.WithShift)
+            {
+                key.Handled = true;
+                ShowChart();
+            }
+        };
         _empty = new Label { X = Pos.Center(), Y = Pos.Center(), Text = string.Empty, Visible = false };
         var help = new Label
         {
             X = 1,
             Y = Pos.AnchorEnd(1),
-            Text = "Enter: edit on hand, on order, lead time   yellow = organisation default   Cover = days the stock lasts   F9: export",
+            Text = "Enter: edit on hand, on order, lead time   C: chart   yellow = organisation default   Cover = days the stock lasts   F1: help",
         };
         Add(_status, _all, _table, _empty, help);
         Reload();
@@ -136,14 +145,8 @@ internal sealed class ReorderView : Window
         };
         _table.Table = new EnumerableTableSource<SkuPlan>(_rows, columns);
 
-        var yellow = new Scheme(new Terminal.Gui.Drawing.Attribute(ColorName16.BrightYellow, ColorName16.Blue))
-        {
-            Focus = new Terminal.Gui.Drawing.Attribute(ColorName16.Black, ColorName16.Cyan),
-        };
-        var red = new Scheme(new Terminal.Gui.Drawing.Attribute(ColorName16.BrightRed, ColorName16.Blue))
-        {
-            Focus = new Terminal.Gui.Drawing.Attribute(ColorName16.Black, ColorName16.Cyan),
-        };
+        var yellow = Theme.Flag();
+        var red = Theme.Alert();
         Scheme? Row(int row, Func<SkuPlan, bool> test, Scheme scheme) =>
             row >= 0 && row < _rows.Count && test(_rows[row]) ? scheme : null;
 
@@ -181,6 +184,14 @@ internal sealed class ReorderView : Window
         if (SkuEditDialog.Show(_app, _db, _org, _rows[cell.Y].Sku))
         {
             Reload();
+        }
+    }
+
+    private void ShowChart()
+    {
+        if (_table.Value?.SelectedCell is { } cell && cell.Y >= 0 && cell.Y < _rows.Count)
+        {
+            ForecastDetailDialog.Show(_app, _db, _org, _rows[cell.Y].Forecast);
         }
     }
 

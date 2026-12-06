@@ -27,7 +27,7 @@ catch (Exception ex)
     return 1;
 }
 
-Theme.ApplyClassic();
+Theme.Apply(Theme.Parse(new SettingsRepository(db).Get(SettingsRepository.ColourScheme)));
 
 using IApplication app = Application.Create().Init();
 using var main = new MainWindow(app, db);

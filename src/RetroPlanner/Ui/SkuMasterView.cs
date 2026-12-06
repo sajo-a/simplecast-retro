@@ -89,10 +89,7 @@ internal sealed class SkuMasterView : Window
         };
         _table.Table = new EnumerableTableSource<Sku>(_skus, columns);
 
-        var defaultScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(ColorName16.BrightYellow, ColorName16.Blue))
-        {
-            Focus = new Terminal.Gui.Drawing.Attribute(ColorName16.Black, ColorName16.Cyan),
-        };
+        var defaultScheme = Theme.Flag();
         foreach (int col in new[] { 3, 4 })
         {
             var style = _table.Style.GetOrCreateColumnStyle(col);
