@@ -8,11 +8,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RetroPlanner.Engine\RetroPlanner.Engine.csproj" />
+    <ProjectReference Include="..\RetroPlanner.Data\RetroPlanner.Data.csproj" />
   </ItemGroup>
 
   <!-- Versions are pinned for v1; upgrade only between milestones. -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="MiniExcel" Version="2.0.1" />
     <PackageReference Include="Terminal.Gui" Version="2.6.0" />
   </ItemGroup>

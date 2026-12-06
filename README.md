@@ -4,9 +4,10 @@ A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
 
-> **Status: M0 shell.** The app opens with its menu bar, F-key bar and About screen,
-> and ships as one self-contained `.exe`. Organisations, imports and forecasting
-> arrive in milestones M1–M3.
+> **Status: M1, organisations and imports.** Keep several organisations apart, import
+> a SKU master and sales history from CSV or Excel with a preview, see rejected rows,
+> undo the latest import, and edit SKUs. A made-up demo company is built in.
+> Forecasting and reorder suggestions arrive in M2–M3.
 
 ## Privacy
 
@@ -26,10 +27,38 @@ not from RetroPlanner.
 | Key | Action |
 | --- | --- |
 | F1 | About / Help |
+| F3 | Import sales |
+| F6 | Switch organisation |
 | F10 | Menu |
 | Alt+X | Exit |
+| Enter | Edit the selected SKU |
 
 The mouse works too. More keys arrive with the features behind them.
+
+### Importing data
+
+Use **File → Import SKU master** and **File → Import sales (F3)**. Files can be
+`.csv`, `.txt` (comma, semicolon, pipe or tab separated), `.xlsx`, `.xlsm` or `.xls`
+(first worksheet only).
+
+- **Columns** are found from the header row by name, for example `Item Code`,
+  `Invoice Date`, `Qty Sold`. If the first row doesn't name them, you type the column
+  letter for each field. Columns are never guessed from the values.
+- **Sales** lines are added up per SKU per calendar month. Returns (negative
+  quantities, or `(5)`) are netted in.
+- **Dates** can be Excel dates, `2025-03-07`, `07/03/2025`, `7-Mar-25`, `Mar-2025` and
+  more. For `03/04/2025` the order comes from the file when a date like `25/04/2025`
+  proves it, otherwise from the organisation setting (DD/MM by default).
+- **Preview first.** Nothing is saved until you choose Import. The preview shows new,
+  replaced and unchanged months, every rejected row with its file row number, and
+  warnings such as incomplete first or last months.
+- **Re-importing is safe.** A month already stored is replaced by the file's total for
+  that SKU and month; other months are kept. Importing the same file twice changes
+  nothing.
+- **Undo.** File → Import log lists every import and its rejected rows. The latest
+  import can be undone, then the one before it, and so on.
+- **SKU master:** a blank cell keeps the stored value. Blank lead time or service level
+  uses the organisation default (7 days, 95%), shown as `default` in the SKU list.
 
 ### Where data is kept
 
@@ -69,10 +98,11 @@ It prints `RESULT: PASS` and exits with code 0. `--version` prints the version.
 
 | Path | What it is |
 | --- | --- |
-| `src/RetroPlanner` | The app: text UI, data access, import and export |
+| `src/RetroPlanner` | The app: text UI and export |
+| `src/RetroPlanner.Data` | The database, file reading, imports, undo and the demo company. No UI references |
 | `src/RetroPlanner.Engine` | Forecasting and inventory-planning maths. No UI, database or file-format references, so it can be tested alone |
 | `tests/RetroPlanner.Tests` | xUnit tests |
-| `fixtures` | Language-neutral golden test cases (synthetic data) shared by every port of the engine |
+| `fixtures` | Language-neutral golden test cases and synthetic import files |
 | `docs/methods` | The maths, with worked examples |
 | `docs/adr` | Architecture decision records |
 

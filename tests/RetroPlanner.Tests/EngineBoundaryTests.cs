@@ -35,6 +35,19 @@ public class EngineBoundaryTests
     }
 
     [Fact]
+    public void Data_layer_references_no_ui_or_export_libraries()
+    {
+        var offending = typeof(RetroPlanner.Data.Database).Assembly
+            .GetReferencedAssemblies()
+            .Select(a => a.Name ?? string.Empty)
+            .Where(name => name.StartsWith("Terminal.Gui", StringComparison.OrdinalIgnoreCase)
+                        || name.StartsWith("MiniExcel", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.Empty(offending);
+    }
+
+    [Fact]
     public void Engine_version_is_set()
     {
         Assert.Matches(@"^\d+\.\d+\.\d+$", EngineInfo.Version);

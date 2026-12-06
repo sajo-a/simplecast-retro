@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Storage, file import and the demo company. No UI references, so it can be
+       tested without a terminal. -->
+  <PropertyGroup>
+    <RootNamespace>RetroPlanner.Data</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RetroPlanner.Tests" />
+  </ItemGroup>
+
+  <!-- Versions are pinned for v1; upgrade only between milestones. -->
+  <ItemGroup>
+    <PackageReference Include="CsvHelper" Version="33.1.0" />
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+
+</Project>

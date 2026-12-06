@@ -1,4 +1,5 @@
 using RetroPlanner;
+using RetroPlanner.Data;
 using RetroPlanner.Diagnostics;
 using RetroPlanner.Ui;
 using Terminal.Gui.App;
@@ -15,9 +16,20 @@ if (args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase))
     return SmokeTest.Run(Console.Out);
 }
 
+Database db;
+try
+{
+    db = Database.Open(DataPaths.DatabasePath);
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"Could not open the database at {DataPaths.DatabasePath}: {ex.Message}");
+    return 1;
+}
+
 Theme.ApplyClassic();
 
 using IApplication app = Application.Create().Init();
-using var main = new MainWindow(app);
+using var main = new MainWindow(app, db);
 app.Run(main);
 return 0;

@@ -11,6 +11,8 @@ under its own licence. Versions are those shipped in this release.
 | SQLitePCLRaw (bundle, core, provider, lib.e_sqlite3) | 2.1.13 | Apache-2.0 |
 | SQLite (inside e_sqlite3) | 3.53 | Public domain |
 | MiniExcel, MiniExcel.Core, MiniExcel.OpenXml, MiniExcel.Csv | 2.0.1 | Apache-2.0 |
+| CsvHelper | 33.1.0 | MS-PL or Apache-2.0 (dual; used under Apache-2.0) |
+| ExcelDataReader | 3.9.0 | MIT |
 | Microsoft.Extensions.Configuration and related packages | 11.0.0 | MIT |
 | System.Text.Json and related System.* packages | 11.0.0 | MIT |
 | Markdig | 1.4.2 | BSD-2-Clause |

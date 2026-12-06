@@ -18,7 +18,10 @@ offline use, reuse on mobile, build effort.
 - **Microsoft.Data.Sqlite 10.0.x** for storage: one database file per installation.
 - **MiniExcel 2.0** to write Excel files. To read files: ExcelDataReader (adds
   legacy `.xls`, which MiniExcel and ClosedXML cannot read) and CsvHelper. Both
-  are added in M1.
+  were added in M1. CsvHelper is pinned to 33.1: version 34 is a rewrite with a
+  different API.
+- **`RetroPlanner.Data`** holds the database, imports and undo. It references no UI
+  or export library (a unit test enforces this), so imports are tested without a screen.
 - **`RetroPlanner.Engine`** is a separate class library with no UI, database or
   file-format references. A unit test enforces this.
 
