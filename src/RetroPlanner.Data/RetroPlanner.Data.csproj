@@ -10,6 +10,10 @@
     <InternalsVisibleTo Include="RetroPlanner.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RetroPlanner.Engine\RetroPlanner.Engine.csproj" />
+  </ItemGroup>
+
   <!-- Versions are pinned for v1; upgrade only between milestones. -->
   <ItemGroup>
     <PackageReference Include="CsvHelper" Version="33.1.0" />

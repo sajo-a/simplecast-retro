@@ -20,7 +20,7 @@ offline use, reuse on mobile, build effort.
   legacy `.xls`, which MiniExcel and ClosedXML cannot read) and CsvHelper. Both
   were added in M1. CsvHelper is pinned to 33.1: version 34 is a rewrite with a
   different API.
-- **`RetroPlanner.Data`** holds the database, imports and undo. It references no UI
+- **`RetroPlanner.Data`** holds the database, imports, undo and forecast runs, and references the engine. It references no UI
   or export library (a unit test enforces this), so imports are tested without a screen.
 - **`RetroPlanner.Engine`** is a separate class library with no UI, database or
   file-format references. A unit test enforces this.

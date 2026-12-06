@@ -17,7 +17,7 @@ public sealed class SkuRepository(Database db)
         cmd.Transaction = tx;
         cmd.CommandText = """
             SELECT id, org_id, sku_code, description, uom, lead_time_days, service_level,
-                   moq, pack_size, on_hand, on_order
+                   moq, pack_size, on_hand, on_order, method_override
             FROM sku WHERE org_id = $org ORDER BY sku_code COLLATE NOCASE;
             """;
         cmd.Parameters.AddWithValue("$org", orgId);
@@ -29,7 +29,7 @@ public sealed class SkuRepository(Database db)
                 r.GetInt64(0), r.GetInt64(1), r.GetString(2),
                 NullableString(r, 3), NullableString(r, 4),
                 NullableDouble(r, 5), NullableDouble(r, 6), NullableDouble(r, 7),
-                NullableDouble(r, 8), NullableDouble(r, 9), NullableDouble(r, 10)));
+                NullableDouble(r, 8), NullableDouble(r, 9), NullableDouble(r, 10), NullableString(r, 11)));
         }
 
         return list;
@@ -62,6 +62,21 @@ public sealed class SkuRepository(Database db)
         if (cmd.ExecuteNonQuery() == 0)
         {
             throw new RetroPlannerException($"SKU {sku.Code} no longer exists.");
+        }
+    }
+
+    /// <summary>Forces a forecasting method for a SKU (an engine method name), or null to choose automatically.</summary>
+    public void SetMethodOverride(long orgId, long skuId, string? method)
+    {
+        using var c = db.Connect();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE sku SET method_override = $m WHERE id = $id AND org_id = $org;";
+        cmd.Parameters.AddWithValue("$m", (object?)method ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", skuId);
+        cmd.Parameters.AddWithValue("$org", orgId);
+        if (cmd.ExecuteNonQuery() == 0)
+        {
+            throw new RetroPlannerException("That SKU no longer exists.");
         }
     }
 

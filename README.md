@@ -4,10 +4,10 @@ A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
 
-> **Status: M1, organisations and imports.** Keep several organisations apart, import
-> a SKU master and sales history from CSV or Excel with a preview, see rejected rows,
-> undo the latest import, and edit SKUs. A made-up demo company is built in.
-> Forecasting and reorder suggestions arrive in M2–M3.
+> **Status: M2, forecasting engine.** Keep several organisations apart, import a SKU
+> master and sales history from CSV or Excel with a preview and undo, and forecast
+> every SKU with a method chosen by holdout error, with all candidate scores shown.
+> A made-up demo company is built in. Reorder suggestions and Excel export arrive in M3.
 
 ## Privacy
 
@@ -27,11 +27,14 @@ not from RetroPlanner.
 | Key | Action |
 | --- | --- |
 | F1 | About / Help |
+| F2 | SKU master |
 | F3 | Import sales |
+| F5 | Run forecast |
 | F6 | Switch organisation |
+| F7 | Forecast results |
 | F10 | Menu |
 | Alt+X | Exit |
-| Enter | Edit the selected SKU |
+| Enter | Edit the selected SKU, or open a forecast's detail |
 
 The mouse works too. More keys arrive with the features behind them.
 
@@ -75,6 +78,24 @@ The exe is not code-signed yet, so Windows SmartScreen may show
 "Windows protected your PC". Choose **More info → Run anyway**. Check the download
 against the SHA-256 checksum published with each release first.
 
+### Forecasting
+
+Press **F5** to forecast every SKU with sales, 1 to 24 months ahead (12 by default),
+from the months up to the last closed month. For each SKU RetroPlanner:
+
+- fills months without sales with 0 between the first sale and the last closed month;
+- classes demand as limited, intermittent, stable, variable or volatile;
+- tests Naive, SES, damped Holt, Holt-Winters (with 30+ months) and, for intermittent
+  demand, Croston and SBA on the last 3 months (6 with 24+ months of history), each
+  with parameters tuned on the months before;
+- picks the lowest MAPE (WAPE when a held-out month is 0), keeps last run's method
+  unless the new winner is more than 10% better, and forecasts with the winner.
+
+**F7** lists the results. Enter on a SKU shows why its method won, every candidate's
+score and parameters, the months ahead with a planning range, and lets you force a
+method for that SKU. The full method, with formulas, is in
+[docs/methods/forecasting.md](docs/methods/forecasting.md).
+
 ## Building from source
 
 Needs the .NET 10 SDK.
@@ -103,7 +124,7 @@ It prints `RESULT: PASS` and exits with code 0. `--version` prints the version.
 | `src/RetroPlanner.Engine` | Forecasting and inventory-planning maths. No UI, database or file-format references, so it can be tested alone |
 | `tests/RetroPlanner.Tests` | xUnit tests |
 | `fixtures` | Language-neutral golden test cases and synthetic import files |
-| `docs/methods` | The maths, with worked examples |
+| `docs/methods` | The maths, with worked examples: forecasting and planning |
 | `docs/adr` | Architecture decision records |
 
 ## Licence

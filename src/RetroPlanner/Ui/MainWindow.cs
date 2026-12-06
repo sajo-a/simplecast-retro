@@ -1,4 +1,6 @@
+using System.Globalization;
 using RetroPlanner.Data;
+using RetroPlanner.Data.Forecasts;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
@@ -17,6 +19,7 @@ internal sealed class MainWindow : Runnable
     private readonly Database _db;
     private Org? _org;
     private SkuMasterView? _skus;
+    private ForecastView? _forecasts;
 
     public MainWindow(IApplication app, Database db)
     {
@@ -39,6 +42,15 @@ internal sealed class MainWindow : Runnable
                 new MenuItem("Import _log...", Key.Empty, ShowLog),
                 new MenuItem("E_xit", Key.X.WithAlt, Quit),
             ]),
+            new MenuBarItem("_View",
+            [
+                new MenuItem("_SKU master", Key.F2, ShowSkus),
+                new MenuItem("_Forecasts", Key.F7, ShowForecasts),
+            ]),
+            new MenuBarItem("F_orecast",
+            [
+                new MenuItem("_Run forecast...", Key.F5, RunForecast),
+            ]),
             new MenuBarItem("_Help",
             [
                 new MenuItem("_About...", Key.F1, ShowAbout),
@@ -48,8 +60,11 @@ internal sealed class MainWindow : Runnable
         var status = new StatusBar(
         [
             new Shortcut(Key.F1, "Help", ShowAbout) { BindKeyToApplication = true },
+            new Shortcut(Key.F2, "SKUs", ShowSkus) { BindKeyToApplication = true },
             new Shortcut(Key.F3, "Import sales", () => Import(ImportKind.Sales)) { BindKeyToApplication = true },
+            new Shortcut(Key.F5, "Forecast", RunForecast) { BindKeyToApplication = true },
             new Shortcut(Key.F6, "Organisation", SwitchOrg) { BindKeyToApplication = true },
+            new Shortcut(Key.F7, "Results", ShowForecasts) { BindKeyToApplication = true },
             new Shortcut(Key.F10, "Menu", () => menu.InvokeCommand(Command.HotKey)),
             new Shortcut(Key.X.WithAlt, "Exit", Quit) { BindKeyToApplication = true },
         ]);
@@ -94,12 +109,74 @@ internal sealed class MainWindow : Runnable
         if (_skus is null)
         {
             _skus = new SkuMasterView(_app, _db, org);
-            Add(_skus);
-            _skus.SetFocus();
+            _forecasts = new ForecastView(_app, _db, org) { Visible = false };
+            Add(_skus, _forecasts);
+            ShowSkus();
         }
         else
         {
             _skus.SetOrg(org);
+            _forecasts!.SetOrg(org);
+        }
+    }
+
+    private void ShowSkus()
+    {
+        if (_skus is null || _forecasts is null)
+        {
+            return;
+        }
+
+        _forecasts.Visible = false;
+        _skus.Visible = true;
+        _skus.SetFocus();
+    }
+
+    private void ShowForecasts()
+    {
+        if (_skus is null || _forecasts is null)
+        {
+            return;
+        }
+
+        _forecasts.Reload();
+        _skus.Visible = false;
+        _forecasts.Visible = true;
+        _forecasts.SetFocus();
+    }
+
+    private void RunForecast()
+    {
+        if (_org is null)
+        {
+            return;
+        }
+
+        string? text = Dialogs.Prompt(_app, "Run forecast",
+            $"Months ahead to forecast (1 to {ForecastService.MaxHorizon}):", ForecastService.DefaultHorizon.ToString(CultureInfo.InvariantCulture), 12);
+        if (text is null)
+        {
+            return;
+        }
+
+        if (!int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int horizon))
+        {
+            Dialogs.Error(_app, $"'{text}' is not a whole number of months.");
+            return;
+        }
+
+        try
+        {
+            var run = new ForecastService(_db).Run(_org, horizon);
+            Dialogs.Alert(_app, "Forecast complete",
+                $"{run.Skus} SKUs forecast {run.Horizon} months ahead from sales to {Period.Label(run.LastPeriod)}" +
+                (run.Skipped > 0 ? $"\n{run.Skipped} SKUs without sales were skipped." : string.Empty) +
+                $"\nTook {run.Seconds:0.0} seconds.");
+            ShowForecasts();
+        }
+        catch (RetroPlannerException ex)
+        {
+            Dialogs.Error(_app, Dialogs.Wrap(ex.Message, 60));
         }
     }
 
@@ -115,6 +192,7 @@ internal sealed class MainWindow : Runnable
         if (ImportWizard.Run(_app, _db, _org, kind))
         {
             _skus?.Reload();
+            _forecasts?.Reload();
         }
     }
 
@@ -123,6 +201,7 @@ internal sealed class MainWindow : Runnable
         if (_org is not null && ImportLogDialog.Show(_app, _db, _org))
         {
             _skus?.Reload();
+            _forecasts?.Reload();
         }
     }
 

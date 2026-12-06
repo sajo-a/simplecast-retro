@@ -9,7 +9,7 @@ namespace RetroPlanner.Data;
 /// </summary>
 public sealed class Database
 {
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     private readonly string _connectionString;
 
@@ -65,6 +65,15 @@ public sealed class Database
             using var tx = connection.BeginTransaction();
             Execute(connection, tx, Schema.V1);
             Execute(connection, tx, "PRAGMA user_version = 1;");
+            tx.Commit();
+            version = 1;
+        }
+
+        if (version < 2)
+        {
+            using var tx = connection.BeginTransaction();
+            Execute(connection, tx, Schema.V2);
+            Execute(connection, tx, "PRAGMA user_version = 2;");
             tx.Commit();
         }
     }
@@ -168,6 +177,51 @@ internal static class Schema
             old_qty       REAL NOT NULL,
             old_batch_id  INTEGER,
             PRIMARY KEY (batch_id, sku_id, period)
+        ) WITHOUT ROWID;
+        """;
+
+    /// <summary>M2: forecast runs. Each run keeps every SKU's result, all candidate scores and the forecast months.</summary>
+    public const string V2 = """
+        CREATE TABLE forecast_run (
+            id           INTEGER PRIMARY KEY,
+            org_id       INTEGER NOT NULL REFERENCES org(id) ON DELETE CASCADE,
+            horizon      INTEGER NOT NULL,
+            last_period  TEXT NOT NULL,
+            created_at   TEXT NOT NULL,
+            skus         INTEGER NOT NULL,
+            skipped      INTEGER NOT NULL,
+            seconds      REAL NOT NULL
+        );
+        CREATE INDEX ix_forecast_run_org ON forecast_run(org_id, id);
+
+        CREATE TABLE forecast_result (
+            run_id          INTEGER NOT NULL REFERENCES forecast_run(id) ON DELETE CASCADE,
+            sku_id          INTEGER NOT NULL REFERENCES sku(id) ON DELETE CASCADE,
+            demand_class    TEXT NOT NULL,
+            method          TEXT NOT NULL,
+            params          TEXT NOT NULL,
+            metric          TEXT NOT NULL,
+            score           REAL,
+            all_scores      TEXT NOT NULL,
+            holdout         INTEGER NOT NULL,
+            sigma           REAL NOT NULL,
+            confidence      TEXT NOT NULL,
+            kept_previous   INTEGER NOT NULL,
+            overridden      INTEGER NOT NULL,
+            explanation     TEXT NOT NULL,
+            history_start   TEXT NOT NULL,
+            history_months  INTEGER NOT NULL,
+            PRIMARY KEY (run_id, sku_id)
+        ) WITHOUT ROWID;
+
+        CREATE TABLE forecast_value (
+            run_id      INTEGER NOT NULL REFERENCES forecast_run(id) ON DELETE CASCADE,
+            sku_id      INTEGER NOT NULL REFERENCES sku(id) ON DELETE CASCADE,
+            period      TEXT NOT NULL,
+            forecast    REAL NOT NULL,
+            range_low   REAL NOT NULL,
+            range_high  REAL NOT NULL,
+            PRIMARY KEY (run_id, sku_id, period)
         ) WITHOUT ROWID;
         """;
 }

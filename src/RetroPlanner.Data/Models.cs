@@ -49,7 +49,8 @@ public sealed record Sku(
     double? Moq,
     double? PackSize,
     double? OnHand,
-    double? OnOrder)
+    double? OnOrder,
+    string? MethodOverride = null)
 {
     public double EffectiveLeadTimeDays(Org org) => LeadTimeDays ?? org.DefaultLeadTimeDays;
 
