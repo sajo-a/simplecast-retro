@@ -51,7 +51,7 @@ internal sealed class ForecastView : Window
             Text = "No forecast yet. Press F5 (Forecast > Run forecast) to forecast every SKU.",
             Visible = false,
         };
-        var help = new Label { X = 1, Y = Pos.AnchorEnd(1), Text = "Enter: details, all method scores and method override   F5: run again" };
+        var help = new Label { X = 1, Y = Pos.AnchorEnd(1), Text = "Enter: details and method override   * method set by override   ~ kept from the last run (stability rule)   F5: run again" };
         Add(_status, _table, _empty, help);
         Reload();
     }
@@ -198,14 +198,14 @@ internal static class ForecastDetailDialog
         var labels = new ObservableCollection<string>(options.Select(o => o is ForecastMethod m ? Tournament.Name(m) : "Automatic (best holdout score)"));
         int current = Math.Max(0, options.FindIndex(o => o?.ToString() == sku.MethodOverride));
 
-        using var dialog = new Dialog { Title = $"Method for {f.SkuCode}", Width = 60, Height = 16 };
+        using var dialog = new Dialog { Title = $"Method for {f.SkuCode}", Width = 60, Height = 19 };
         var hint = new Label
         {
             X = 2,
             Y = 1,
             Text = Dialogs.Wrap("Applies from the next forecast run. A method that cannot run for this SKU (for example Holt-Winters with under 30 months) is ignored and the best one is used.", 54),
         };
-        var list = new ListView { X = 2, Y = 5, Width = Dim.Fill(2), Height = 7 };
+        var list = new ListView { X = 2, Y = 5, Width = Dim.Fill(2), Height = Dim.Fill(3) };
         list.SetSource(labels);
         list.SelectedItem = current;
         bool chosen = false;

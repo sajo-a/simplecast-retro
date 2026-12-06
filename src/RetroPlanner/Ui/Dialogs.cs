@@ -60,7 +60,9 @@ internal static class Dialogs
     /// <summary>Asks for one line of text. Returns null if cancelled.</summary>
     public static string? Prompt(IApplication app, string title, string label, string initial = "", int width = 40)
     {
-        using var dialog = new Dialog { Title = title, Width = width + 8, Height = Dim.Auto() };
+        // Wide enough for the label, the field and the two buttons.
+        int inner = Math.Max(Math.Max(width, label.Length), 24);
+        using var dialog = new Dialog { Title = title, Width = inner + 8, Height = Dim.Auto() };
         var caption = new Label { X = 2, Y = 1, Text = label };
         var field = new TextField { X = 2, Y = 2, Width = width, Text = initial };
         string? result = null;
