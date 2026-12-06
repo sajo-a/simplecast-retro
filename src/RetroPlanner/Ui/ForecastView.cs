@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using RetroPlanner.Data;
 using RetroPlanner.Data.Forecasts;
+using RetroPlanner.Data.Planning;
 using RetroPlanner.Engine.Forecasting;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
@@ -82,14 +83,17 @@ internal sealed class ForecastView : Window
                        (run.Skipped > 0 ? $", {run.Skipped} without sales skipped" : string.Empty) + stale;
 
         var first = _rows.FirstOrDefault()?.Months ?? [];
+        var plans = new PlanningService(_db).Build(_org).Plans.ToDictionary(p => p.Sku.Id);
         var columns = new Dictionary<string, Func<SkuForecast, object>>
         {
             ["SKU"] = f => f.SkuCode,
-            ["Description"] = f => Cut(f.Description ?? string.Empty, 26),
+            ["Description"] = f => Cut(f.Description ?? string.Empty, 22),
             ["Demand"] = f => f.Class.ToString(),
             ["Method"] = f => Tournament.Name(f.Method) + (f.Overridden ? "*" : f.KeptPrevious ? "~" : string.Empty),
             ["Score"] = f => f.Score is double s ? $"{Tournament.MetricName(f.Metric)} {Tournament.FormatScore(f.Metric, s)}" : "no holdout",
             ["Conf."] = f => f.Confidence.ToString(),
+            ["Safety"] = f => plans.TryGetValue(f.SkuId, out var p) && p.Result is { } r ? Num(r.SafetyStock) : string.Empty,
+            ["Order"] = f => plans.TryGetValue(f.SkuId, out var p) && p.Status is PlanStatus.OrderNow or PlanStatus.Ok ? Num(p.OrderQuantity) : string.Empty,
         };
         for (int i = 0; i < Math.Min(3, first.Count); i++)
         {
@@ -242,15 +246,5 @@ internal static class ForecastDetailDialog
         }
     }
 
-    internal static string Params(ForecastMethod m, IReadOnlyList<double> p)
-    {
-        string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
-        return m switch
-        {
-            ForecastMethod.Ses or ForecastMethod.Croston or ForecastMethod.Sba => $"alpha {F(p[0])}",
-            ForecastMethod.DampedHolt => $"alpha {F(p[0])}, beta {F(p[1])}, phi {F(p[2])}",
-            ForecastMethod.HoltWinters => $"alpha {F(p[0])}, beta {F(p[1])}, gamma {F(p[2])}",
-            _ => "no parameters",
-        };
-    }
+    internal static string Params(ForecastMethod m, IReadOnlyList<double> p) => ForecastText.Parameters(m, p);
 }

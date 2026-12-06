@@ -4,10 +4,11 @@ A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
 
-> **Status: M2, forecasting engine.** Keep several organisations apart, import a SKU
-> master and sales history from CSV or Excel with a preview and undo, and forecast
-> every SKU with a method chosen by holdout error, with all candidate scores shown.
-> A made-up demo company is built in. Reorder suggestions and Excel export arrive in M3.
+> **Status: M3, planning.** Keep several organisations apart, import a SKU master and
+> sales history from CSV or Excel with a preview and undo, forecast every SKU with a
+> method chosen by holdout error, and get safety stock, reorder points and a reorder
+> list with order quantities, all exportable to Excel. A made-up demo company is built
+> in. Charts and a high-contrast mode arrive in M4.
 
 ## Privacy
 
@@ -32,9 +33,11 @@ not from RetroPlanner.
 | F5 | Run forecast |
 | F6 | Switch organisation |
 | F7 | Forecast results |
+| F8 | Reorder list |
+| F9 | Export to Excel |
 | F10 | Menu |
 | Alt+X | Exit |
-| Enter | Edit the selected SKU, or open a forecast's detail |
+| Enter | Edit the selected SKU (SKU master, reorder list), or open a forecast's detail |
 
 The mouse works too. More keys arrive with the features behind them.
 
@@ -95,6 +98,26 @@ from the months up to the last closed month. For each SKU RetroPlanner:
 score and parameters, the months ahead with a planning range, and lets you force a
 method for that SKU. The full method, with formulas, is in
 [docs/methods/forecasting.md](docs/methods/forecasting.md).
+
+### Reorder list and export
+
+**F8** lists the SKUs whose stock (on hand + on order) is at or below the reorder point,
+fewest days of cover first, with the quantity to order rounded up to the MOQ and pack
+size. Tick *Show all forecast SKUs* to see every plan. Enter edits the SKU, so a new
+stock count or lead time shows at once without forecasting again. For each SKU:
+
+- safety stock = z × σ × √((lead time + review period) / 30), z from the service level;
+- reorder point = forecast demand over the lead time + safety stock;
+- order = forecast demand over lead time + review period + safety stock − stock, when
+  stock is at or below the reorder point.
+
+A SKU with no on-hand figure is listed as *No stock count* rather than ordered from 0,
+and a SKU forecast at 0 is not ordered just to build safety stock. Lead times and
+service levels taken from the organisation defaults are shown in yellow. The formulas
+and worked examples are in [docs/methods/planning.md](docs/methods/planning.md).
+
+**F9** saves one Excel workbook for the organisation: a summary, the forecasts, every
+forecast month with its range, every method's holdout score, and the reorder plan.
 
 ## Building from source
 

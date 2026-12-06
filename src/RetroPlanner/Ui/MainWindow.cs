@@ -20,6 +20,7 @@ internal sealed class MainWindow : Runnable
     private Org? _org;
     private SkuMasterView? _skus;
     private ForecastView? _forecasts;
+    private ReorderView? _reorder;
 
     public MainWindow(IApplication app, Database db)
     {
@@ -40,12 +41,14 @@ internal sealed class MainWindow : Runnable
                 new MenuItem("Import S_KU master...", Key.Empty, () => Import(ImportKind.Sku)),
                 new MenuItem("_Import sales...", Key.F3, () => Import(ImportKind.Sales)),
                 new MenuItem("Import _log...", Key.Empty, ShowLog),
+                new MenuItem("_Export to Excel...", Key.F9, Export),
                 new MenuItem("E_xit", Key.X.WithAlt, Quit),
             ]),
             new MenuBarItem("_View",
             [
                 new MenuItem("_SKU master", Key.F2, ShowSkus),
                 new MenuItem("_Forecasts", Key.F7, ShowForecasts),
+                new MenuItem("_Reorder list", Key.F8, ShowReorder),
             ]),
             new MenuBarItem("F_orecast",
             [
@@ -61,10 +64,12 @@ internal sealed class MainWindow : Runnable
         [
             new Shortcut(Key.F1, "Help", ShowAbout) { BindKeyToApplication = true },
             new Shortcut(Key.F2, "SKUs", ShowSkus) { BindKeyToApplication = true },
-            new Shortcut(Key.F3, "Import sales", () => Import(ImportKind.Sales)) { BindKeyToApplication = true },
+            new Shortcut(Key.F3, "Import", () => Import(ImportKind.Sales)) { BindKeyToApplication = true },
             new Shortcut(Key.F5, "Forecast", RunForecast) { BindKeyToApplication = true },
-            new Shortcut(Key.F6, "Organisation", SwitchOrg) { BindKeyToApplication = true },
+            new Shortcut(Key.F6, "Org", SwitchOrg) { BindKeyToApplication = true },
             new Shortcut(Key.F7, "Results", ShowForecasts) { BindKeyToApplication = true },
+            new Shortcut(Key.F8, "Reorder", ShowReorder) { BindKeyToApplication = true },
+            new Shortcut(Key.F9, "Export", Export) { BindKeyToApplication = true },
             new Shortcut(Key.F10, "Menu", () => menu.InvokeCommand(Command.HotKey)),
             new Shortcut(Key.X.WithAlt, "Exit", Quit) { BindKeyToApplication = true },
         ]);
@@ -110,39 +115,59 @@ internal sealed class MainWindow : Runnable
         {
             _skus = new SkuMasterView(_app, _db, org);
             _forecasts = new ForecastView(_app, _db, org) { Visible = false };
-            Add(_skus, _forecasts);
+            _reorder = new ReorderView(_app, _db, org) { Visible = false };
+            Add(_skus, _forecasts, _reorder);
             ShowSkus();
         }
         else
         {
             _skus.SetOrg(org);
             _forecasts!.SetOrg(org);
+            _reorder!.SetOrg(org);
         }
     }
 
     private void ShowSkus()
     {
-        if (_skus is null || _forecasts is null)
-        {
-            return;
-        }
-
-        _forecasts.Visible = false;
-        _skus.Visible = true;
-        _skus.SetFocus();
+        _skus?.Reload();
+        ShowOnly(_skus);
     }
 
     private void ShowForecasts()
     {
-        if (_skus is null || _forecasts is null)
+        _forecasts?.Reload();
+        ShowOnly(_forecasts);
+    }
+
+    private void ShowReorder()
+    {
+        _reorder?.Reload();
+        ShowOnly(_reorder);
+        _reorder?.FocusTable();
+    }
+
+    /// <summary>Shows one work view and hides the others. Each view reloads when shown, so an edit made in one appears in the next.</summary>
+    private void ShowOnly(View? view)
+    {
+        if (view is null)
         {
             return;
         }
 
-        _forecasts.Reload();
-        _skus.Visible = false;
-        _forecasts.Visible = true;
-        _forecasts.SetFocus();
+        foreach (View v in new View?[] { _skus, _forecasts, _reorder }.OfType<View>())
+        {
+            v.Visible = v == view;
+        }
+
+        view.SetFocus();
+    }
+
+    private void Export()
+    {
+        if (_org is not null)
+        {
+            ExcelExport.Run(_app, _db, _org);
+        }
     }
 
     private void RunForecast()
@@ -193,6 +218,7 @@ internal sealed class MainWindow : Runnable
         {
             _skus?.Reload();
             _forecasts?.Reload();
+            _reorder?.Reload();
         }
     }
 
@@ -202,6 +228,7 @@ internal sealed class MainWindow : Runnable
         {
             _skus?.Reload();
             _forecasts?.Reload();
+            _reorder?.Reload();
         }
     }
 

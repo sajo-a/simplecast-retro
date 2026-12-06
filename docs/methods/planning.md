@@ -58,6 +58,40 @@ ROP + one month. Under periodic review, the order must also cover the review
 period, so safety stock here uses L + R. With R = 1 month this is the PRD's order
 formula with the safety stock made consistent with it.
 
+## Reorder list
+
+The reorder list (F8) applies these formulas to each forecast SKU when the screen is
+opened, using the latest forecast run and the SKU master as it is then. Plans are not
+stored with the run, so a new stock count, lead time or service level takes effect at
+once without forecasting again. The forecast itself (and σ) changes only with a new run.
+
+| Status | When | Order |
+| --- | --- | --- |
+| Order now | IP ≤ ROP | Suggested order |
+| OK | IP > ROP | 0 |
+| No stock count | On hand is blank. On order blank counts as 0 | None: counting stock first is safer than ordering from 0 |
+| No forecast demand | D(P) = 0, for example a discontinued SKU | 0: safety stock alone is no reason to buy |
+| Needs an N-month forecast | The run's horizon is shorter than the protection period, ⌈P / 30⌉ months | None: forecast again with a longer horizon |
+
+**Days of cover** is how long the inventory position lasts against the forecast, months
+being 30 days and demand spread evenly through each month. 160 units against 100, 100,
+… lasts 30 + 30 × 60/100 = 48 days. Order-now SKUs are listed fewest days first. Stock
+that outlasts the forecast shows as "360+ d" for a 12-month run.
+
+## Excel export
+
+F9 writes one workbook per organisation:
+
+| Sheet | Rows |
+| --- | --- |
+| About | Organisation, run date, sales used, counts by status, defaults, engine version |
+| Forecasts | One per SKU: class, method, metric and score, confidence, σ, explanation, each month and the total |
+| Forecast months | One per SKU per month: forecast, range low and high |
+| Method scores | One per SKU per candidate method: rank, score, tuned parameters, whether it was used |
+| Reorder plan | One per SKU, order-now first: status, stock, lead time and service level with their source (SKU or default), σ, safety stock, reorder point, order-up-to level, days of cover, MOQ, pack size, order before and after rounding |
+
+MAPE and WAPE scores are written as percentages, MAE in units, with a unit column.
+
 ## Worked example (golden case A)
 
 DHC-BOLT-M8: forecast 100 a month, σ = 20, L = 30 days, R = 1 month, SL = 95%,
