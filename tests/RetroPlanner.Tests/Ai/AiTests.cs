@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.Data.Sqlite;
 using RetroPlanner.Ai;
 using RetroPlanner.Data;
 using RetroPlanner.Data.Ai;
@@ -201,6 +202,60 @@ public sealed class AiTests : IDisposable
         Assert.Equal("user", body["messages"]![0]!["role"]!.GetValue<string>());
         Assert.Null(body["temperature"]);
         Assert.Equal(2, result.Answer.Skus.Count);
+    }
+
+    [Fact]
+    public async Task An_anthropic_connection_can_send_its_own_api_version()
+    {
+        using var server = new FakeAiServer(new FakeReply(200, AnthropicReply(Advice("A-100"))));
+        var connection = Connection(server, AiFormat.AnthropicMessages, "/v1/messages") with { ApiVersion = " 2023-06-01 " };
+        await new AiClient().AskAsync(connection, Key, Payload("A-100"), null, default);
+
+        Assert.Equal("2023-06-01", Assert.Single(server.Received).Headers["anthropic-version"]);
+        Assert.Equal(AiConnection.DefaultAnthropicVersion, (connection with { ApiVersion = "" }).EffectiveApiVersion);
+    }
+
+    [Theory]
+    [InlineData(AiFormat.AnthropicMessages, "2026-10-21", null)]
+    [InlineData(AiFormat.AnthropicMessages, "", null)]
+    [InlineData(AiFormat.AnthropicMessages, "latest", "must be a date")]
+    [InlineData(AiFormat.AnthropicMessages, "2026-13-01", "must be a date")]
+    [InlineData(AiFormat.AnthropicMessages, "2026-10-21\r\nX-Evil: 1", "must be a date")]
+    [InlineData(AiFormat.OpenAiCompatible, "2024-10-21", "only for the Anthropic")]
+    public void The_api_version_must_be_a_date_and_only_for_anthropic(AiFormat format, string version, string? expected)
+    {
+        var conn = new AiConnection(0, "AI", format, "https://example.com/v1/messages", "m", false, 180, version);
+        var problems = conn.Problems().ToList();
+        if (expected is null)
+        {
+            Assert.Empty(problems);
+        }
+        else
+        {
+            Assert.Contains(problems, p => p.Contains(expected));
+        }
+    }
+
+    [Fact]
+    public void A_version_4_database_keeps_its_connections_and_gets_a_blank_api_version()
+    {
+        string path = Path.Combine(_t.Folder, "v4.db");
+        using (var c = new SqliteConnection($"Data Source={path}"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = Schema.V1 + Schema.V2 + Schema.V3 + Schema.V4 + "PRAGMA user_version = 4;" +
+                "INSERT INTO ai_connection (name, format, endpoint, model, created_at) " +
+                "VALUES ('Old', 'anthropic', 'https://api.anthropic.com/v1/messages', 'm', '2026-12-01T00:00:00Z');";
+            cmd.ExecuteNonQuery();
+        }
+
+        SqliteConnection.ClearAllPools();
+        var store = new AiStore(Database.Open(path));
+        var old = Assert.Single(store.Connections());
+        Assert.Equal(string.Empty, old.ApiVersion);
+        Assert.Equal("2023-06-01", store.Save(old with { ApiVersion = "2023-06-01" }).ApiVersion);
+        Assert.Equal("2023-06-01", Assert.Single(store.Connections()).ApiVersion);
     }
 
     [Fact]

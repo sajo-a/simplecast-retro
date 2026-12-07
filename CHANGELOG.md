@@ -11,6 +11,7 @@
 - **AI insights (optional, bring your own AI).** Several named connections in the
   OpenAI-compatible or Anthropic Messages format, for OpenAI, Azure OpenAI, Google Gemini,
   xAI, OpenRouter, Anthropic, Ollama and LM Studio. Keys in Windows Credential Manager.
+  Anthropic connections can set their own API version; blank uses the built-in 2026-10-21.
 - **Ask AI (F12)** about up to 25 SKUs: the forecast, plan, recent sales and notes go with
   a fixed instruction to evaluate the deterministic plan. The exact text is shown before
   sending; the organisation name is not sent. A time limit of 60 to 900 seconds bounds

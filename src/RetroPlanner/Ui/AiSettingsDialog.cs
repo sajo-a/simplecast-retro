@@ -68,6 +68,8 @@ internal static class AiSettingsDialog
         y += 3;
         var endpoint = Field("Endpoint", 50);
         var model = Field("Model", 30);
+        var apiVersion = Field("API version", 12);
+        dialog.Add(new Label { X = fx + 14, Y = y - 1, Text = $"Anthropic only; blank uses {AiConnection.DefaultAnthropicVersion}" });
         var key = Field("Key", 30);
         key.Secret = true;
         var keyState = new Label { X = fx, Y = y, Width = Dim.Fill(1), Text = " " };
@@ -103,6 +105,7 @@ internal static class AiSettingsDialog
             formats.SelectedItem = c?.Format == AiFormat.AnthropicMessages ? 1 : 0;
             endpoint.Text = c?.Endpoint ?? string.Empty;
             model.Text = c?.Model ?? string.Empty;
+            apiVersion.Text = c?.ApiVersion ?? string.Empty;
             key.Text = string.Empty;
             localHttp.Value = c?.AllowLocalHttp == true ? CheckState.Checked : CheckState.UnChecked;
             timeout.Text = (c?.TimeoutSeconds ?? AiConnection.DefaultTimeoutSeconds).ToString(CultureInfo.InvariantCulture);
@@ -176,6 +179,11 @@ internal static class AiSettingsDialog
                 var p = Presets[i];
                 formats.SelectedItem = p.Format == AiFormat.AnthropicMessages ? 1 : 0;
                 endpoint.Text = p.Endpoint;
+                if (p.Format != AiFormat.AnthropicMessages)
+                {
+                    apiVersion.Text = string.Empty;
+                }
+
                 if (p.Model.Length > 0 || model.Text.Length == 0)
                 {
                     model.Text = p.Model;
@@ -221,7 +229,7 @@ internal static class AiSettingsDialog
 
             var edited = new AiConnection(
                 current?.Id ?? 0, name.Text, formats.SelectedItem == 1 ? AiFormat.AnthropicMessages : AiFormat.OpenAiCompatible,
-                endpoint.Text, model.Text, localHttp.Value == CheckState.Checked, seconds);
+                endpoint.Text, model.Text, localHttp.Value == CheckState.Checked, seconds, apiVersion.Text);
             try
             {
                 var saved = store.Save(edited);

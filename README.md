@@ -153,6 +153,9 @@ format (OpenAI-compatible or Anthropic Messages), endpoint, model, key and a tim
 of 60 to 900 seconds (180 by default) that bounds the whole request. Presets fill in
 OpenAI, Azure OpenAI, Google Gemini, xAI, OpenRouter, Anthropic, Ollama and LM Studio.
 Endpoints must use https, except a service on this computer when you allow it.
+An Anthropic connection has an optional **API version** (the `anthropic-version` date);
+blank uses the built-in 2026-10-21, so a newer date can be used without a new release.
+For Azure OpenAI the `api-version` is part of the endpoint address you enter.
 
 **F12** asks AI about up to 25 SKUs you mark (it starts on the SKU under the cursor):
 

@@ -24,11 +24,21 @@ public sealed record AiConnection(
     string Endpoint,
     string Model,
     bool AllowLocalHttp,
-    int TimeoutSeconds)
+    int TimeoutSeconds,
+    string ApiVersion = "")
 {
     public const int MinTimeoutSeconds = 60;
     public const int MaxTimeoutSeconds = 900;
     public const int DefaultTimeoutSeconds = 180;
+
+    /// <summary>
+    /// The anthropic-version RetroPlanner's request is built for. A connection may name
+    /// another date in <see cref="ApiVersion"/>; blank means this one.
+    /// </summary>
+    public const string DefaultAnthropicVersion = "2026-10-21";
+
+    /// <summary>The anthropic-version header to send: the connection's own, or the built-in one.</summary>
+    public string EffectiveApiVersion => string.IsNullOrWhiteSpace(ApiVersion) ? DefaultAnthropicVersion : ApiVersion.Trim();
 
     public string FormatLabel => Format == AiFormat.AnthropicMessages ? "Anthropic Messages" : "OpenAI-compatible";
 
@@ -47,6 +57,18 @@ public sealed record AiConnection(
         if (string.IsNullOrWhiteSpace(Model))
         {
             yield return "Enter the model name the service expects.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(ApiVersion))
+        {
+            if (Format != AiFormat.AnthropicMessages)
+            {
+                yield return "API version is only for the Anthropic Messages format. For Azure, put api-version in the endpoint address.";
+            }
+            else if (!DateOnly.TryParseExact(ApiVersion.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+            {
+                yield return $"API version must be a date such as {DefaultAnthropicVersion}, or blank for the built-in one.";
+            }
         }
 
         if (TimeoutSeconds is < MinTimeoutSeconds or > MaxTimeoutSeconds)
@@ -108,14 +130,14 @@ public sealed class AiStore(Database db)
     {
         using var c = db.Connect();
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT id, name, format, endpoint, model, allow_local_http, timeout_seconds FROM ai_connection ORDER BY name COLLATE NOCASE;";
+        cmd.CommandText = "SELECT id, name, format, endpoint, model, allow_local_http, timeout_seconds, api_version FROM ai_connection ORDER BY name COLLATE NOCASE;";
         var list = new List<AiConnection>();
         using var r = cmd.ExecuteReader();
         while (r.Read())
         {
             list.Add(new AiConnection(r.GetInt64(0), r.GetString(1),
                 r.GetString(2) == "anthropic" ? AiFormat.AnthropicMessages : AiFormat.OpenAiCompatible,
-                r.GetString(3), r.GetString(4), r.GetInt64(5) != 0, r.GetInt32(6)));
+                r.GetString(3), r.GetString(4), r.GetInt64(5) != 0, r.GetInt32(6), r.GetString(7)));
         }
 
         return list;
@@ -129,6 +151,7 @@ public sealed class AiStore(Database db)
             Name = connection.Name.Trim(),
             Endpoint = connection.Endpoint.Trim(),
             Model = connection.Model.Trim(),
+            ApiVersion = (connection.ApiVersion ?? string.Empty).Trim(),
         };
         var problems = clean.Problems().ToList();
         if (problems.Count > 0)
@@ -144,13 +167,14 @@ public sealed class AiStore(Database db)
         cmd.Parameters.AddWithValue("$model", clean.Model);
         cmd.Parameters.AddWithValue("$http", clean.AllowLocalHttp ? 1 : 0);
         cmd.Parameters.AddWithValue("$timeout", clean.TimeoutSeconds);
+        cmd.Parameters.AddWithValue("$version", clean.ApiVersion);
         try
         {
             if (clean.Id == 0)
             {
                 cmd.CommandText = """
-                    INSERT INTO ai_connection (name, format, endpoint, model, allow_local_http, timeout_seconds, created_at)
-                    VALUES ($name, $format, $endpoint, $model, $http, $timeout, $now) RETURNING id;
+                    INSERT INTO ai_connection (name, format, endpoint, model, allow_local_http, timeout_seconds, api_version, created_at)
+                    VALUES ($name, $format, $endpoint, $model, $http, $timeout, $version, $now) RETURNING id;
                     """;
                 cmd.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
                 return clean with { Id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) };
@@ -158,7 +182,7 @@ public sealed class AiStore(Database db)
 
             cmd.CommandText = """
                 UPDATE ai_connection SET name = $name, format = $format, endpoint = $endpoint, model = $model,
-                       allow_local_http = $http, timeout_seconds = $timeout
+                       allow_local_http = $http, timeout_seconds = $timeout, api_version = $version
                 WHERE id = $id;
                 """;
             cmd.Parameters.AddWithValue("$id", clean.Id);

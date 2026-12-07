@@ -9,7 +9,7 @@ namespace RetroPlanner.Data;
 /// </summary>
 public sealed class Database
 {
-    public const int SchemaVersion = 4;
+    public const int SchemaVersion = 5;
 
     private readonly string _connectionString;
 
@@ -92,6 +92,15 @@ public sealed class Database
             using var tx = connection.BeginTransaction();
             Execute(connection, tx, Schema.V4);
             Execute(connection, tx, "PRAGMA user_version = 4;");
+            tx.Commit();
+            version = 4;
+        }
+
+        if (version < 5)
+        {
+            using var tx = connection.BeginTransaction();
+            Execute(connection, tx, Schema.V5);
+            Execute(connection, tx, "PRAGMA user_version = 5;");
             tx.Commit();
         }
     }
@@ -310,5 +319,12 @@ internal static class Schema
             assumptions         TEXT NOT NULL,
             PRIMARY KEY (insight_id, sku_code)
         ) WITHOUT ROWID;
+        """;
+
+    /// <summary>
+    /// v1.1: an optional anthropic-version per AI connection; '' means the built-in one.
+    /// </summary>
+    public const string V5 = """
+        ALTER TABLE ai_connection ADD COLUMN api_version TEXT NOT NULL DEFAULT '';
         """;
 }

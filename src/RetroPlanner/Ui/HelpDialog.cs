@@ -78,7 +78,7 @@ internal static class HelpDialog
         ("AI insights", """
             Ask AI (F12) sends the SKUs you mark to your own AI service and shows its advice beside RetroPlanner's plan. It is optional; nothing is sent until you press Send.
 
-            Set up: AI > AI settings. Add a connection for OpenAI, Azure OpenAI, Google Gemini, xAI, OpenRouter or Anthropic, or Ollama or LM Studio on this computer. Each has a format, endpoint, model, key and time limit (60 to 900 seconds, 180 by default). Keys are kept in Windows Credential Manager, not in the database.
+            Set up: AI > AI settings. Add a connection for OpenAI, Azure OpenAI, Google Gemini, xAI, OpenRouter or Anthropic, or Ollama or LM Studio on this computer. Each has a format, endpoint, model, key and time limit (60 to 900 seconds, 180 by default). Keys are kept in Windows Credential Manager, not in the database. An Anthropic connection can name its own API version (a date such as 2026-10-21); leave it blank to use the one RetroPlanner is built for. For Azure, the api-version is part of the endpoint address.
 
             What is sent: for each marked SKU (up to 25), its code, description, unit, lead time, service level, MOQ, pack size, stock, the forecast months with range, the reorder figures, the last 12 months of sales and its notes, as written, plus the organisation note if there is one. The organisation name is not sent, but anything you write in a note is, so leave out what you would not share. You see the exact text first and can cancel.
 

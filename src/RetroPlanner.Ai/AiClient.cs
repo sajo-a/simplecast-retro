@@ -56,7 +56,7 @@ public sealed record AiResult(AiAnswer Answer, string Reply, string Model, doubl
 public sealed class AiClient(HttpMessageHandler? handler = null)
 {
     /// <summary>The Anthropic API version this client is written for.</summary>
-    public const string AnthropicVersion = "2026-10-21";
+    public const string AnthropicVersion = AiConnection.DefaultAnthropicVersion;
 
     public const int MaxReplyBytes = 4 * 1024 * 1024;
     private const int AnthropicMaxTokens = 16000;
@@ -190,7 +190,7 @@ public sealed class AiClient(HttpMessageHandler? handler = null)
                 request.Headers.Add("x-api-key", key);
             }
 
-            request.Headers.Add("anthropic-version", AnthropicVersion);
+            request.Headers.Add("anthropic-version", connection.EffectiveApiVersion);
             body = new JsonObject
             {
                 ["model"] = connection.Model,
