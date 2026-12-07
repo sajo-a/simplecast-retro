@@ -26,21 +26,28 @@ internal static class HelpDialog
             4. Enter on-hand stock in the SKU master (F2) or the reorder list (F8). F8 lists what to order now.
 
             5. Press F9 to save everything to one Excel workbook.
+
+            6. Optional: write notes on the organisation (File > Organisation note), SKUs (F2, Notes column) and sales months (F4), and press F12 to ask your own AI service to review the plan with them.
             """),
         ("Keys", """
             F1   Help (this screen)
             F2   SKU master
             F3   Import sales
+            F4   Sales and notes
             F5   Run forecast
             F6   Switch organisation
             F7   Forecast results
             F8   Reorder list
             F9   Export to Excel
             F10  Menu
+            F12  Ask AI about SKUs
             Alt+X  Exit
 
             Enter    Edit the selected SKU (SKU master, reorder list) or open a forecast's detail and chart (forecast results)
             C        Chart and detail for the selected SKU (reorder list)
+            N        Read or write the note (SKU master, Sales); double-click a note works too
+            A        Note for a month with no sales, such as a coming month (Sales)
+            Space    Mark a SKU to send (Ask AI)
             Tab      Move to the next field or button
             Esc      Close a dialog without saving
 
@@ -54,6 +61,32 @@ internal static class HelpDialog
             Reorder list (F8): SKUs at or below their reorder point, fewest days of cover first. 'Order now' is red. Lead times and service levels taken from the organisation defaults are yellow, and so is a missing stock count.
 
             Colours: View > High-contrast colours switches to white on black with bright highlights, and View > Classic blue colours switches back. The choice is saved.
+            """),
+        ("Notes", """
+            Notes are free text for things the sales history cannot show: a promotion, a stock-out, an expected delivery date, where the supplier is, a lead-time risk.
+
+            Organisation note: File > Organisation note, or Note... on the Organisations screen (F6). One note for the whole organisation, such as its address, the regions it sells to and where suppliers ship from. It applies to every SKU.
+
+            SKU notes: the Notes column of the SKU master (F2) shows the first line. Double-click it or press N to read the whole note or write one.
+
+            Month notes: the Sales view (F4) lists every SKU-month with its total and note. Enter, N or double-click opens the note. A adds a note to a month that has no sales yet, such as next month's expected delivery. Find SKU filters the list.
+
+            Imports: a column named Notes, Remarks, Comment or Narration is read as notes. A note in the file replaces the stored one; a blank cell keeps it. Several rows in one month with different notes are joined.
+
+            Notes are kept apart from the figures, so re-importing or undoing an import never deletes one. A note never changes a forecast or an order. Notes are sent to an AI service only when you ask AI about that SKU and press Send; the organisation note goes with every AI request.
+            """),
+        ("AI insights", """
+            Ask AI (F12) sends the SKUs you mark to your own AI service and shows its advice beside RetroPlanner's plan. It is optional; nothing is sent until you press Send.
+
+            Set up: AI > AI settings. Add a connection for OpenAI, Azure OpenAI, Google Gemini, xAI, OpenRouter or Anthropic, or Ollama or LM Studio on this computer. Each has a format, endpoint, model, key and time limit (60 to 900 seconds, 180 by default). Keys are kept in Windows Credential Manager, not in the database.
+
+            What is sent: for each marked SKU (up to 25), its code, description, unit, lead time, service level, MOQ, pack size, stock, the forecast months with range, the reorder figures, the last 12 months of sales and its notes, as written, plus the organisation note if there is one. The organisation name is not sent, but anything you write in a note is, so leave out what you would not share. You see the exact text first and can cancel.
+
+            What comes back: a summary and, per SKU, advice, an optional suggested order and extra safety stock, the reasons, the notes it relied on and its assumptions. It is stored with the time, connection and model, and shown beside the plan in the reorder list (AI columns) and the forecast detail.
+
+            The AI never changes a figure. Treat its advice as a second opinion. An AI service without web tools has no live weather, news or supplier data: it can only use your notes, the figures and its general knowledge, which it is asked to label "General knowledge".
+
+            AI > AI insight history lists every request; What was sent shows the exact text sent and received.
             """),
         ("Importing files", """
             Files can be .csv, .txt (comma, semicolon, pipe or tab separated), .xlsx, .xlsm or .xls (first worksheet only).
@@ -100,7 +133,9 @@ internal static class HelpDialog
         ("Privacy and your data", $"""
             {AppInfo.Privacy}
 
-            There is no telemetry, no update check and no sign-in. You can check with a firewall that RetroPlanner.exe makes no outbound connections.
+            There is no telemetry, no update check and no sign-in. You can check with a firewall that RetroPlanner.exe makes no outbound connections, except to the AI endpoint you set up, and only after you press Send on an Ask AI preview.
+
+            AI keys are kept in Windows Credential Manager under "RetroPlanner AI connection", not in the data folder.
 
             Data folder{(DataPaths.IsPortable ? " (portable mode)" : string.Empty)}: {DataPaths.DataFolder}
 

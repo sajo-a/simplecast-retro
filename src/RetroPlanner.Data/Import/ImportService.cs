@@ -29,6 +29,7 @@ public sealed class ImportPreview
         Unchanged = plan.Unchanged;
         NewSkus = plan.NewSkuCodes.Count;
         HeldBackMonths = plan.HeldBackMonths;
+        NotesSaved = plan.NoteChanges.Count;
         Rejected = plan.Rejects;
         Warnings = plan.Warnings;
         Notes = [.. request.Table.Notes, .. plan.Notes];
@@ -64,7 +65,10 @@ public sealed class ImportPreview
     /// <summary>How the file was read: separator, worksheet, date order.</summary>
     public IReadOnlyList<string> Notes { get; }
 
-    public bool HasChanges => Inserted + Updated + NewSkus > 0;
+    /// <summary>Notes from the file's Notes column that would be added or replaced. Undo keeps them.</summary>
+    public int NotesSaved { get; }
+
+    public bool HasChanges => Inserted + Updated + NewSkus + NotesSaved > 0;
 
     internal string StateToken { get; }
 }
@@ -82,6 +86,9 @@ internal sealed class Plan
     public List<string> Notes = [];
     public List<string> NewSkuCodes = [];
 
+    // Notes column: period '' for a SKU note.
+    public List<NoteChange> NoteChanges = [];
+
     // SKU import
     public List<Sku> SkuInserts = [];
     public List<(Sku Old, Sku New)> SkuUpdates = [];
@@ -89,6 +96,8 @@ internal sealed class Plan
     // Sales import: SkuId is null for a SKU this import creates (looked up by code).
     public List<SalesChange> SalesChanges = [];
 }
+
+internal sealed record NoteChange(string Code, string Period, string Text);
 
 internal sealed record SalesChange(long? SkuId, string Code, string Period, double Qty, double? OldQty, long? OldBatchId);
 
@@ -120,7 +129,7 @@ public sealed class ImportService(Database db)
         }
 
         var plan = BuildPlan(c, tx, request, today ?? DateOnly.FromDateTime(DateTime.Today));
-        if (plan.Inserted + plan.Updated + plan.NewSkuCodes.Count == 0)
+        if (plan.Inserted + plan.Updated + plan.NewSkuCodes.Count + plan.NoteChanges.Count == 0)
         {
             throw new RetroPlannerException("Nothing to import: every row is unchanged or rejected.");
         }
@@ -133,6 +142,11 @@ public sealed class ImportService(Database db)
         else
         {
             WriteSales(c, tx, request.Org.Id, batchId, plan);
+        }
+
+        foreach (var note in plan.NoteChanges)
+        {
+            NoteRepository.Set(c, tx, request.Org.Id, note.Code, note.Period, note.Text);
         }
 
         WriteRejects(c, tx, batchId, plan.Rejects);
@@ -167,13 +181,19 @@ public sealed class ImportService(Database db)
 
         var existing = SkuRepository.List(c, tx, request.Org.Id).ToDictionary(s => s.Code, StringComparer.Ordinal);
         var plan = new Plan { RowsIn = rows.Count };
+        var notes = request.Mapping.ColumnOf(ImportFields.Notes) is null ? null : NoteRepository.All(c, tx, request.Org.Id);
         if (request.Kind == ImportKind.Sku)
         {
-            PlanSkus(request, rows, existing, plan);
+            PlanSkus(request, rows, existing, notes, plan);
         }
         else
         {
-            PlanSales(c, tx, request, rows, existing, plan, today);
+            PlanSales(c, tx, request, rows, existing, notes, plan, today);
+        }
+
+        if (plan.NoteChanges.Count > 0)
+        {
+            plan.Warnings.Add($"{plan.NoteChanges.Count} note(s) from the Notes column will be saved. A note in the file replaces the stored one; a blank cell keeps it. Undoing this import keeps the notes.");
         }
 
         return plan;
@@ -181,7 +201,9 @@ public sealed class ImportService(Database db)
 
     // ---------------------------------------------------------------- SKU master
 
-    private static void PlanSkus(ImportRequest request, List<RawRow> rows, Dictionary<string, Sku> existing, Plan plan)
+    private static void PlanSkus(
+        ImportRequest request, List<RawRow> rows, Dictionary<string, Sku> existing,
+        Dictionary<(string Code, string Period), string>? notes, Plan plan)
     {
         var map = request.Mapping;
         int codeCol = map.ColumnOf(ImportFields.SkuCode)!.Value;
@@ -236,12 +258,20 @@ public sealed class ImportService(Database db)
                 OnHand = Number(row, map, ImportFields.OnHand, current.OnHand, "on hand", 0, double.MaxValue, reasons),
                 OnOrder = Number(row, map, ImportFields.OnOrder, current.OnOrder, "on order", 0, double.MaxValue, reasons),
             };
+            string? note = NoteText(row, map, reasons);
 
             if (reasons.Count > 0)
             {
                 plan.Rejects.Add(new(row.Number, string.Join("; ", reasons)));
+                continue;
             }
-            else if (old is null)
+
+            if (note is not null)
+            {
+                AddNote(plan, notes!, code, NoteRepository.SkuLevel, note);
+            }
+
+            if (old is null)
             {
                 plan.SkuInserts.Add(merged);
                 plan.Inserted++;
@@ -278,6 +308,32 @@ public sealed class ImportService(Database db)
         }
 
         return text;
+    }
+
+    /// <summary>The row's note, or null when there is no Notes column or the cell is blank.</summary>
+    private static string? NoteText(RawRow row, ColumnMapping map, List<string> reasons)
+    {
+        if (map.ColumnOf(ImportFields.Notes) is not int col || NumberParser.IsBlank(row.Cell(col)))
+        {
+            return null;
+        }
+
+        string text = NoteRepository.Clean(NumberParser.Text(row.Cell(col)));
+        if (text.Length > NoteRepository.MaxLength)
+        {
+            reasons.Add($"note is longer than {NoteRepository.MaxLength} characters");
+            return null;
+        }
+
+        return text.Length == 0 ? null : text;
+    }
+
+    private static void AddNote(Plan plan, Dictionary<(string Code, string Period), string> stored, string code, string period, string text)
+    {
+        if (!stored.TryGetValue((code, period), out var old) || !string.Equals(old, text, StringComparison.Ordinal))
+        {
+            plan.NoteChanges.Add(new(code, period, text));
+        }
     }
 
     private static double? Number(RawRow row, ColumnMapping map, string key, double? current, string label, double min, double max, List<string> reasons)
@@ -391,7 +447,7 @@ public sealed class ImportService(Database db)
 
     private static void PlanSales(
         SqliteConnection c, SqliteTransaction tx, ImportRequest request, List<RawRow> rows,
-        Dictionary<string, Sku> existing, Plan plan, DateOnly today)
+        Dictionary<string, Sku> existing, Dictionary<(string Code, string Period), string>? notes, Plan plan, DateOnly today)
     {
         var map = request.Mapping;
         int codeCol = map.ColumnOf(ImportFields.SkuCode)!.Value;
@@ -406,6 +462,7 @@ public sealed class ImportService(Database db)
         }
 
         var totals = new Dictionary<(string Code, string Period), double>();
+        var monthNotes = new Dictionary<(string Code, string Period), List<string>>();
         var heldBack = new HashSet<(string, string)>();
         var unknown = new SortedSet<string>(StringComparer.Ordinal);
         DateOnly? firstDate = null;
@@ -446,6 +503,7 @@ public sealed class ImportService(Database db)
                 reasons.Add($"quantity '{NumberParser.Text(qtyCell)}' is not a number");
             }
 
+            string? note = NoteText(row, map, reasons);
             if (reasons.Count == 0 && !existing.ContainsKey(code) && !request.CreateUnknownSkus)
             {
                 unknown.Add(code);
@@ -465,6 +523,18 @@ public sealed class ImportService(Database db)
 
             var key = (code, Period.Of(date));
             totals[key] = totals.GetValueOrDefault(key) + qty;
+            if (note is not null)
+            {
+                if (!monthNotes.TryGetValue(key, out var texts))
+                {
+                    monthNotes[key] = texts = [];
+                }
+
+                if (!texts.Contains(note, StringComparer.Ordinal))
+                {
+                    texts.Add(note);
+                }
+            }
             if (!DateParser.IsPeriodOnly(dateCell))
             {
                 anyFullDate = true;
@@ -508,6 +578,19 @@ public sealed class ImportService(Database db)
                 plan.SalesChanges.Add(new(skuId, code, period, qty, null, null));
                 plan.Inserted++;
             }
+        }
+
+        foreach (var (key, texts) in monthNotes.Where(kv => totals.ContainsKey(kv.Key))
+                     .OrderBy(kv => kv.Key.Code, StringComparer.Ordinal).ThenBy(kv => kv.Key.Period, StringComparer.Ordinal))
+        {
+            string text = string.Join("\n", texts);
+            if (text.Length > NoteRepository.MaxLength)
+            {
+                plan.Warnings.Add($"The notes for {key.Code} {Period.Label(key.Period)} add up to more than {NoteRepository.MaxLength} characters and were cut short.");
+                text = text[..NoteRepository.MaxLength];
+            }
+
+            AddNote(plan, notes!, key.Code, key.Period, text);
         }
 
         AddSalesWarnings(plan, totals, existing, stored, unknown, negative, anyFullDate, firstDate, lastDate, today, request.CreateUnknownSkus);

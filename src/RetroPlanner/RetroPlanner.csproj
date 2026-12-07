@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RetroPlanner.Engine\RetroPlanner.Engine.csproj" />
     <ProjectReference Include="..\RetroPlanner.Data\RetroPlanner.Data.csproj" />
+    <ProjectReference Include="..\RetroPlanner.Ai\RetroPlanner.Ai.csproj" />
   </ItemGroup>
 
   <!-- Versions are pinned for v1; upgrade only between milestones. -->

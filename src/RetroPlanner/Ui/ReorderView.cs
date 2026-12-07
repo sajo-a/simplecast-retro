@@ -64,7 +64,7 @@ internal sealed class ReorderView : Window
         {
             X = 1,
             Y = Pos.AnchorEnd(1),
-            Text = "Enter: edit on hand, on order, lead time   C: chart   yellow = organisation default   Cover = days the stock lasts   F1: help",
+            Text = "Enter: edit SKU   C: chart and AI advice   F12: ask AI   AI columns = latest AI advice, never applied   yellow = organisation default",
         };
         Add(_status, _all, _table, _empty, help);
         Reload();
@@ -143,6 +143,15 @@ internal sealed class ReorderView : Window
             ["Order"] = p => p.Status is PlanStatus.OrderNow or PlanStatus.Ok ? Num(p.OrderQuantity) : string.Empty,
             ["MOQ/pack"] = p => Rounding(p.Sku),
         };
+
+        // The latest AI advice sits beside the calculated plan; it never changes it.
+        var ai = new AiStore(_db).LatestBySku(_org.Id);
+        if (ai.Count > 0)
+        {
+            columns["AI order"] = p => ai.TryGetValue(p.Sku.Code, out var a) ? (a.Insight.SuggestedOrder is double d ? Num(d) : "-") : string.Empty;
+            columns["AI +safety"] = p => ai.TryGetValue(p.Sku.Code, out var a) ? (a.Insight.ExtraSafetyStock is double d ? Num(d) : "-") : string.Empty;
+        }
+
         _table.Table = new EnumerableTableSource<SkuPlan>(_rows, columns);
 
         var yellow = Theme.Flag();
@@ -162,8 +171,23 @@ internal sealed class ReorderView : Window
             style.MinWidth = 8;
         }
 
+        if (ai.Count > 0)
+        {
+            var aiScheme = Theme.Flag();
+            foreach (int col in new[] { 12, 13 })
+            {
+                var style = _table.Style.GetOrCreateColumnStyle(col);
+                style.Alignment = Alignment.End;
+                style.MinWidth = 9;
+                style.ColorGetter = a => Row(a.RowIndex, p => ai.ContainsKey(p.Sku.Code), aiScheme);
+            }
+        }
+
         _table.Update();
     }
+
+    public string? SelectedSkuCode =>
+        _table.Visible && _table.Value?.SelectedCell is { } cell && cell.Y >= 0 && cell.Y < _rows.Count ? _rows[cell.Y].Sku.Code : null;
 
     private void Show(bool hasRun, string? emptyText)
     {

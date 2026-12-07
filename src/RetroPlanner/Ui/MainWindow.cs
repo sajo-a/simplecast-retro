@@ -1,4 +1,5 @@
 using System.Globalization;
+using RetroPlanner.Ai;
 using RetroPlanner.Data;
 using RetroPlanner.Data.Forecasts;
 using Terminal.Gui.App;
@@ -19,9 +20,11 @@ internal sealed class MainWindow : Runnable
     private readonly Database _db;
     private Org? _org;
     private SkuMasterView? _skus;
+    private SalesView? _sales;
     private ForecastView? _forecasts;
     private ReorderView? _reorder;
     private readonly MenuItem _colours;
+    private readonly IKeyStore _keys = new WindowsCredentialStore();
 
     public MainWindow(IApplication app, Database db)
     {
@@ -40,6 +43,7 @@ internal sealed class MainWindow : Runnable
             new MenuBarItem("_File",
             [
                 new MenuItem("_Switch organisation...", Key.F6, SwitchOrg),
+                new MenuItem("Organisation _note...", Key.Empty, EditOrgNote),
                 new MenuItem("Import S_KU master...", Key.Empty, () => Import(ImportKind.Sku)),
                 new MenuItem("_Import sales...", Key.F3, () => Import(ImportKind.Sales)),
                 new MenuItem("Import _log...", Key.Empty, ShowLog),
@@ -49,6 +53,7 @@ internal sealed class MainWindow : Runnable
             new MenuBarItem("_View",
             [
                 new MenuItem("_SKU master", Key.F2, ShowSkus),
+                new MenuItem("Sales and _notes", Key.F4, ShowSales),
                 new MenuItem("_Forecasts", Key.F7, ShowForecasts),
                 new MenuItem("_Reorder list", Key.F8, ShowReorder),
                 _colours,
@@ -56,6 +61,13 @@ internal sealed class MainWindow : Runnable
             new MenuBarItem("F_orecast",
             [
                 new MenuItem("_Run forecast...", Key.F5, RunForecast),
+            ]),
+            new MenuBarItem("_AI",
+            [
+                new MenuItem("_Ask AI about SKUs...", Key.F12, AskAi),
+                new MenuItem("AI insight _history...", Key.Empty, ShowAiHistory),
+                new MenuItem("AI _settings...", Key.Empty, () => AiSettingsDialog.Show(_app, _db, _keys)),
+                new MenuItem("About _AI requests...", Key.Empty, () => HelpDialog.Show(_app, "AI insights")),
             ]),
             new MenuBarItem("_Help",
             [
@@ -71,12 +83,14 @@ internal sealed class MainWindow : Runnable
             new Shortcut(Key.F1, "Help", ShowHelp) { BindKeyToApplication = true },
             new Shortcut(Key.F2, "SKUs", ShowSkus) { BindKeyToApplication = true },
             new Shortcut(Key.F3, "Import", () => Import(ImportKind.Sales)) { BindKeyToApplication = true },
+            new Shortcut(Key.F4, "Sales", ShowSales) { BindKeyToApplication = true },
             new Shortcut(Key.F5, "Forecast", RunForecast) { BindKeyToApplication = true },
             new Shortcut(Key.F6, "Org", SwitchOrg) { BindKeyToApplication = true },
             new Shortcut(Key.F7, "Results", ShowForecasts) { BindKeyToApplication = true },
             new Shortcut(Key.F8, "Reorder", ShowReorder) { BindKeyToApplication = true },
             new Shortcut(Key.F9, "Export", Export) { BindKeyToApplication = true },
             new Shortcut(Key.F10, "Menu", () => menu.InvokeCommand(Command.HotKey)),
+            new Shortcut(Key.F12, "Ask AI", AskAi) { BindKeyToApplication = true },
             new Shortcut(Key.X.WithAlt, "Exit", Quit) { BindKeyToApplication = true },
         ]);
 
@@ -120,14 +134,16 @@ internal sealed class MainWindow : Runnable
         if (_skus is null)
         {
             _skus = new SkuMasterView(_app, _db, org);
+            _sales = new SalesView(_app, _db, org) { Visible = false };
             _forecasts = new ForecastView(_app, _db, org) { Visible = false };
             _reorder = new ReorderView(_app, _db, org) { Visible = false };
-            Add(_skus, _forecasts, _reorder);
+            Add(_skus, _sales, _forecasts, _reorder);
             ShowSkus();
         }
         else
         {
             _skus.SetOrg(org);
+            _sales!.SetOrg(org);
             _forecasts!.SetOrg(org);
             _reorder!.SetOrg(org);
         }
@@ -137,6 +153,13 @@ internal sealed class MainWindow : Runnable
     {
         _skus?.Reload();
         ShowOnly(_skus);
+    }
+
+    private void ShowSales()
+    {
+        _sales?.Reload();
+        ShowOnly(_sales);
+        _sales?.FocusTable();
     }
 
     private void ShowForecasts()
@@ -160,7 +183,7 @@ internal sealed class MainWindow : Runnable
             return;
         }
 
-        foreach (View v in new View?[] { _skus, _forecasts, _reorder }.OfType<View>())
+        foreach (View v in new View?[] { _skus, _sales, _forecasts, _reorder }.OfType<View>())
         {
             v.Visible = v == view;
         }
@@ -213,6 +236,14 @@ internal sealed class MainWindow : Runnable
 
     private void SwitchOrg() => ChooseOrg(firstRun: false);
 
+    private void EditOrgNote()
+    {
+        if (_org is not null)
+        {
+            NoteDialog.ShowOrg(_app, _db, _org);
+        }
+    }
+
     private void Import(ImportKind kind)
     {
         if (_org is null)
@@ -222,9 +253,7 @@ internal sealed class MainWindow : Runnable
 
         if (ImportWizard.Run(_app, _db, _org, kind))
         {
-            _skus?.Reload();
-            _forecasts?.Reload();
-            _reorder?.Reload();
+            ReloadAll();
         }
     }
 
@@ -232,9 +261,32 @@ internal sealed class MainWindow : Runnable
     {
         if (_org is not null && ImportLogDialog.Show(_app, _db, _org))
         {
-            _skus?.Reload();
-            _forecasts?.Reload();
+            ReloadAll();
+        }
+    }
+
+    private void AskAi()
+    {
+        if (_org is null)
+        {
+            return;
+        }
+
+        string? selected = (_reorder?.Visible == true ? _reorder.SelectedSkuCode : null)
+                           ?? (_forecasts?.Visible == true ? _forecasts.SelectedSkuCode : null)
+                           ?? (_sales?.Visible == true ? _sales.SelectedSkuCode : null)
+                           ?? (_skus?.Visible == true ? _skus.SelectedSkuCode : null);
+        if (AiRequestFlow.Run(_app, _db, _keys, _org, selected))
+        {
             _reorder?.Reload();
+        }
+    }
+
+    private void ShowAiHistory()
+    {
+        if (_org is not null)
+        {
+            AiHistoryDialog.Show(_app, _db, _org);
         }
     }
 
@@ -260,10 +312,16 @@ internal sealed class MainWindow : Runnable
         }
 
         _colours.Title = ColoursLabel();
+        ReloadAll();
+        SetNeedsDraw();
+    }
+
+    private void ReloadAll()
+    {
         _skus?.Reload();
+        _sales?.Reload();
         _forecasts?.Reload();
         _reorder?.Reload();
-        SetNeedsDraw();
     }
 
     private void Quit() => _app.RequestStop();

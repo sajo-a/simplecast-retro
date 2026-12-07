@@ -195,7 +195,8 @@ public sealed class PlanningServiceTests : IDisposable
 
         var importer = MiniExcelV2.Importers.GetOpenXmlImporter();
         Assert.Equal(
-            [ExportBuilder.SummarySheet, ExportBuilder.ForecastSheet, ExportBuilder.MonthSheet, ExportBuilder.ScoreSheet, ExportBuilder.ReorderSheet],
+            [ExportBuilder.SummarySheet, ExportBuilder.ForecastSheet, ExportBuilder.MonthSheet, ExportBuilder.ScoreSheet, ExportBuilder.ReorderSheet,
+             ExportBuilder.NotesSheet, ExportBuilder.AiSheet],
             importer.GetSheetNames(path));
 
         var forecasts = importer.Query(path, hasHeaderRow: true, sheetName: ExportBuilder.ForecastSheet).Cast<IDictionary<string, object?>>().ToList();

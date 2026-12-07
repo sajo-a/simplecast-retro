@@ -117,6 +117,8 @@ internal sealed class ForecastView : Window
         _table.Update();
     }
 
+    public string? SelectedSkuCode => Selected()?.SkuCode;
+
     private SkuForecast? Selected() =>
         _table.Value?.SelectedCell is { } cell && cell.Y >= 0 && cell.Y < _rows.Count ? _rows[cell.Y] : null;
 
@@ -151,6 +153,43 @@ internal static class ForecastDetailDialog
         foreach (string l in Dialogs.Wrap(f.Explanation, 100).Split(Environment.NewLine))
         {
             lines.Add(l);
+        }
+
+        if (new AiStore(db).LatestBySku(org.Id).TryGetValue(f.SkuCode, out var ai))
+        {
+            lines.Add(string.Empty);
+            lines.Add($"Latest AI advice ({ai.Connection}, {ai.AtUtc.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture)}; advice only, not applied):");
+            foreach (string l in Dialogs.Wrap(ai.Insight.Advice, 100).Split(Environment.NewLine))
+            {
+                lines.Add("  " + l);
+            }
+
+            if (ai.Insight.SuggestedOrder is not null || ai.Insight.ExtraSafetyStock is not null)
+            {
+                lines.Add($"  AI suggested order: {(ai.Insight.SuggestedOrder is double o ? o.ToString("#,0.##", CultureInfo.InvariantCulture) : "-")}" +
+                          $"   AI extra safety stock: {(ai.Insight.ExtraSafetyStock is double x ? x.ToString("#,0.##", CultureInfo.InvariantCulture) : "-")}");
+            }
+
+            foreach (string a in ai.Insight.Assumptions)
+            {
+                lines.Add($"  Assumption: {a}");
+            }
+        }
+
+        var skuNotes = new NoteRepository(db).ForSku(org.Id, f.SkuCode);
+        if (skuNotes.Count > 0)
+        {
+            lines.Add(string.Empty);
+            lines.Add("Notes:");
+            foreach (var n in skuNotes)
+            {
+                string label = n.IsSkuNote ? "SKU" : Period.Label(n.Period);
+                string text = n.Text.Replace('\n', ' ');
+                foreach (string l in Dialogs.Wrap($"{label}: {text}", 100).Split(Environment.NewLine))
+                {
+                    lines.Add("  " + l);
+                }
+            }
         }
 
         if (f.Scores.Count > 0)

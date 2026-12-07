@@ -9,7 +9,7 @@ namespace RetroPlanner.Data;
 /// </summary>
 public sealed class Database
 {
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     private readonly string _connectionString;
 
@@ -83,6 +83,15 @@ public sealed class Database
             using var tx = connection.BeginTransaction();
             Execute(connection, tx, Schema.V3);
             Execute(connection, tx, "PRAGMA user_version = 3;");
+            tx.Commit();
+            version = 3;
+        }
+
+        if (version < 4)
+        {
+            using var tx = connection.BeginTransaction();
+            Execute(connection, tx, Schema.V4);
+            Execute(connection, tx, "PRAGMA user_version = 4;");
             tx.Commit();
         }
     }
@@ -239,6 +248,67 @@ internal static class Schema
         CREATE TABLE app_setting (
             key    TEXT PRIMARY KEY,
             value  TEXT NOT NULL
+        ) WITHOUT ROWID;
+        """;
+
+    /// <summary>
+    /// v1.1: notes, AI connections and AI insights. Notes are keyed by SKU code, not by
+    /// the sku row, so undoing an import (which can delete SKUs and sales rows) never
+    /// deletes a note; period '' is the SKU's own note, 'YYYY-MM' a sales-month note.
+    /// The organisation's own note (for example where goods ship from and to) is a column
+    /// on org, '' when there is none.
+    /// </summary>
+    public const string V4 = """
+        ALTER TABLE org ADD COLUMN note TEXT NOT NULL DEFAULT '';
+
+        CREATE TABLE note (
+            org_id      INTEGER NOT NULL REFERENCES org(id) ON DELETE CASCADE,
+            sku_code    TEXT NOT NULL,
+            period      TEXT NOT NULL CHECK (period = '' OR period GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'),
+            text        TEXT NOT NULL,
+            updated_at  TEXT NOT NULL,
+            PRIMARY KEY (org_id, sku_code, period)
+        ) WITHOUT ROWID;
+
+        -- The user's own AI services. The key is never stored here: it is kept in
+        -- Windows Credential Manager under a target named after the connection id.
+        CREATE TABLE ai_connection (
+            id               INTEGER PRIMARY KEY,
+            name             TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            format           TEXT NOT NULL CHECK (format IN ('openai', 'anthropic')),
+            endpoint         TEXT NOT NULL,
+            model            TEXT NOT NULL,
+            allow_local_http INTEGER NOT NULL DEFAULT 0,
+            timeout_seconds  INTEGER NOT NULL DEFAULT 180,
+            created_at       TEXT NOT NULL
+        );
+
+        -- Each AI request: exactly what was sent and what came back. Advisory only;
+        -- nothing here changes a forecast or reorder figure.
+        CREATE TABLE ai_insight (
+            id               INTEGER PRIMARY KEY,
+            org_id           INTEGER NOT NULL REFERENCES org(id) ON DELETE CASCADE,
+            run_id           INTEGER REFERENCES forecast_run(id) ON DELETE SET NULL,
+            connection_name  TEXT NOT NULL,
+            model            TEXT NOT NULL,
+            created_at       TEXT NOT NULL,
+            seconds          REAL NOT NULL,
+            payload          TEXT NOT NULL,
+            response         TEXT NOT NULL,
+            summary          TEXT NOT NULL
+        );
+        CREATE INDEX ix_ai_insight_org ON ai_insight(org_id, id);
+
+        CREATE TABLE ai_insight_sku (
+            insight_id          INTEGER NOT NULL REFERENCES ai_insight(id) ON DELETE CASCADE,
+            sku_code            TEXT NOT NULL,
+            advice              TEXT NOT NULL,
+            suggested_order     REAL,
+            extra_safety_stock  REAL,
+            reasons             TEXT NOT NULL,
+            notes_used          TEXT NOT NULL,
+            assumptions         TEXT NOT NULL,
+            PRIMARY KEY (insight_id, sku_code)
         ) WITHOUT ROWID;
         """;
 }

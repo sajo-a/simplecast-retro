@@ -106,6 +106,39 @@ public sealed class OrgRepository(Database db)
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>The organisation's own note, or an empty string when there is none.</summary>
+    public string GetNote(long id)
+    {
+        using var c = db.Connect();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT note FROM org WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteScalar() as string ?? throw new RetroPlannerException($"Organisation {id} no longer exists.");
+    }
+
+    /// <summary>
+    /// Saves the organisation's note, for example its address and where goods ship from and
+    /// to. Blank text clears it. It is sent to an AI service only with an AI request.
+    /// </summary>
+    public void SetNote(long id, string? text)
+    {
+        string clean = NoteRepository.Clean(text);
+        if (clean.Length > NoteRepository.MaxLength)
+        {
+            throw new RetroPlannerException($"A note can be at most {NoteRepository.MaxLength} characters; this one has {clean.Length}.");
+        }
+
+        using var c = db.Connect();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE org SET note = $note WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$note", clean);
+        cmd.Parameters.AddWithValue("$id", id);
+        if (cmd.ExecuteNonQuery() == 0)
+        {
+            throw new RetroPlannerException($"Organisation {id} no longer exists.");
+        }
+    }
+
     public OrgStats Stats(long id)
     {
         using var c = db.Connect();

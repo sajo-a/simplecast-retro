@@ -21,6 +21,8 @@ public sealed class ExportBuilder(Database db)
     public const string MonthSheet = "Forecast months";
     public const string ScoreSheet = "Method scores";
     public const string ReorderSheet = "Reorder plan";
+    public const string NotesSheet = "Notes";
+    public const string AiSheet = "AI advice";
 
     public IReadOnlyList<ExportSheet> Build(Org org, DateTime? nowUtc = null)
     {
@@ -39,7 +41,51 @@ public sealed class ExportBuilder(Database db)
             new(MonthSheet, plans.SelectMany(MonthRows).ToList()),
             new(ScoreSheet, plans.SelectMany(ScoreRows).ToList()),
             new(ReorderSheet, ReorderRows(snapshot)),
+            new(NotesSheet, NoteRows(org)),
+            new(AiSheet, AiRows(org)),
         ];
+    }
+
+    private List<Dictionary<string, object?>> NoteRows(Org org)
+    {
+        var skus = new SkuRepository(db).List(org.Id).ToDictionary(s => s.Code, s => s.Description, StringComparer.Ordinal);
+        string orgNote = new OrgRepository(db).GetNote(org.Id);
+        var orgRow = orgNote.Length == 0
+            ? []
+            : new[] { (Code: string.Empty, Period: "Organisation note", Text: orgNote) };
+        var rows = orgRow.Concat(new NoteRepository(db).SkuNotes(org.Id).Select(kv => (Code: kv.Key, Period: string.Empty, Text: kv.Value))
+            .Concat(new NoteRepository(db).SalesNotes(org.Id).Select(kv => (Code: kv.Key.SkuCode, Period: kv.Key.Period, Text: kv.Value)))
+            .OrderBy(n => n.Code, StringComparer.OrdinalIgnoreCase).ThenBy(n => n.Period, StringComparer.Ordinal))
+            .Select(n => new Dictionary<string, object?>
+            {
+                ["SKU"] = n.Code.Length == 0 ? null : n.Code,
+                ["Description"] = n.Code.Length == 0 ? null : skus.GetValueOrDefault(n.Code),
+                ["Month"] = n.Period.Length == 0 ? "SKU note" : n.Period,
+                ["Note"] = n.Text,
+            }).ToList();
+        return rows.Count > 0 ? rows : [new() { ["SKU"] = null, ["Description"] = null, ["Month"] = null, ["Note"] = "No notes." }];
+    }
+
+    /// <summary>The latest AI advice per SKU. Advisory: none of it is used in the other sheets.</summary>
+    private List<Dictionary<string, object?>> AiRows(Org org)
+    {
+        var rows = new AiStore(db).LatestBySku(org.Id)
+            .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(kv => new Dictionary<string, object?>
+            {
+                ["SKU"] = kv.Key,
+                ["Asked"] = kv.Value.AtUtc.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture),
+                ["Connection"] = kv.Value.Connection,
+                ["AI suggested order"] = kv.Value.Insight.SuggestedOrder,
+                ["AI extra safety stock"] = kv.Value.Insight.ExtraSafetyStock,
+                ["Advice"] = kv.Value.Insight.Advice,
+                ["Reasons"] = string.Join("; ", kv.Value.Insight.Reasons),
+                ["Notes used"] = string.Join("; ", kv.Value.Insight.NotesUsed),
+                ["Assumptions"] = string.Join("; ", kv.Value.Insight.Assumptions),
+            }).ToList();
+        return rows.Count > 0
+            ? rows
+            : [new() { ["SKU"] = null, ["Advice"] = "No AI advice yet. It is optional: press F12 in RetroPlanner to ask your own AI service." }];
     }
 
     /// <summary>A file name for the export, safe for Windows: "RetroPlanner Demo Co 2026-12-06.xlsx".</summary>

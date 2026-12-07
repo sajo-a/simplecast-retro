@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\src\RetroPlanner.Engine\RetroPlanner.Engine.csproj" />
     <ProjectReference Include="..\..\src\RetroPlanner.Data\RetroPlanner.Data.csproj" />
     <ProjectReference Include="..\..\tools\RetroPlanner.Compare\RetroPlanner.Compare.csproj" />
+    <ProjectReference Include="..\..\src\RetroPlanner.Ai\RetroPlanner.Ai.csproj" />
   </ItemGroup>
 
 </Project>

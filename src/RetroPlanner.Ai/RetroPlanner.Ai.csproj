@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The only project that opens network connections: it sends a request to the user's own
+       AI service when they choose to, and keeps that service's key in Windows Credential
+       Manager. The engine and data layers stay free of network code. -->
+  <PropertyGroup>
+    <RootNamespace>RetroPlanner.Ai</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RetroPlanner.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RetroPlanner.Data\RetroPlanner.Data.csproj" />
+  </ItemGroup>
+
+</Project>

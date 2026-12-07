@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0 (2026-12-07)
+
+- **Notes** on the organisation, on SKUs and on sales months. The organisation note
+  (File → Organisation note, or Note... on the Organisations screen) holds the address and
+  where goods ship from and to, and goes with every AI request. The SKU master has a Notes column and a new
+  Sales view (F4) lists every SKU-month with its total and note; double-click or N to read
+  or write a note, A for a month with no sales yet. Imports read an optional Notes column.
+  Notes are kept apart from the figures, so re-imports and undo never delete them.
+- **AI insights (optional, bring your own AI).** Several named connections in the
+  OpenAI-compatible or Anthropic Messages format, for OpenAI, Azure OpenAI, Google Gemini,
+  xAI, OpenRouter, Anthropic, Ollama and LM Studio. Keys in Windows Credential Manager.
+- **Ask AI (F12)** about up to 25 SKUs: the forecast, plan, recent sales and notes go with
+  a fixed instruction to evaluate the deterministic plan. The exact text is shown before
+  sending; the organisation name is not sent. A time limit of 60 to 900 seconds bounds
+  the whole request, and each step is shown as it happens.
+- **AI advice beside the plan**: suggested order, extra safety stock, reasons, the notes
+  relied on and assumptions, in a results screen, the reorder list, the forecast detail
+  and a new *AI advice* export sheet. Nothing the AI says changes a figure.
+- The Excel export also has a *Notes* sheet.
+- **Privacy:** RetroPlanner makes no network connections unless you send a request to
+  your own AI service.
+
 ## 1.0.0 (2026-12-06)
 
 First release. An offline Windows program that turns a small business's sales history into

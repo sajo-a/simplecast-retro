@@ -20,7 +20,7 @@ internal static class OrgPicker
         var items = new ObservableCollection<string>();
         Org? chosen = null;
 
-        using var dialog = new Dialog { Title = "Organisations", Width = 84, Height = 22 };
+        using var dialog = new Dialog { Title = "Organisations", Width = 100, Height = 23 };
         var hint = new Label
         {
             X = 2,
@@ -29,7 +29,7 @@ internal static class OrgPicker
         };
         var list = new ListView { X = 2, Y = 3, Width = Dim.Fill(2), Height = 10 };
         list.SetSource(items);
-        var details = new Label { X = 2, Y = 14, Width = Dim.Fill(2), Height = 2, Text = string.Empty };
+        var details = new Label { X = 2, Y = 14, Width = Dim.Fill(2), Height = 3, Text = string.Empty };
 
         void Refresh(long? select)
         {
@@ -66,7 +66,8 @@ internal static class OrgPicker
             var s = repo.Stats(o.Id);
             string last = s.LastImportUtc is DateTime t ? t.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture) : "never";
             details.Text = $"Dates {(o.DateOrder == DateOrder.DayFirst ? "DD/MM" : "MM/DD")} · default lead time {o.DefaultLeadTimeDays:0.#} days · " +
-                           $"service level {o.DefaultServiceLevel:P1}{Environment.NewLine}{s.SalesMonths} SKU-months of sales · last import {last}";
+                           $"service level {o.DefaultServiceLevel:P1}{Environment.NewLine}{s.SalesMonths} SKU-months of sales · last import {last}" +
+                           Environment.NewLine + NotePreview(repo.GetNote(o.Id));
         }
 
         list.ValueChanged += (_, _) => ShowDetails();
@@ -86,17 +87,18 @@ internal static class OrgPicker
             Open();
         };
 
-        var open = Dialogs.Button("_Open", 2, 17);
+        var open = Dialogs.Button("_Open", 2, 18);
         var add = Dialogs.Button("_New...");
         var rename = Dialogs.Button("_Rename...");
+        var note = Dialogs.Button("No_te...");
         var delete = Dialogs.Button("_Delete...");
         var demo = Dialogs.Button("De_mo");
         var close = Dialogs.Button(firstRun ? "E_xit" : "_Cancel");
         View previous = open;
-        foreach (var b in new[] { add, rename, delete, demo, close })
+        foreach (var b in new[] { add, rename, note, delete, demo, close })
         {
             b.X = Pos.Right(previous) + 2;
-            b.Y = 17;
+            b.Y = 18;
             previous = b;
         }
 
@@ -119,6 +121,14 @@ internal static class OrgPicker
                     repo.Rename(o.Id, name);
                     Refresh(o.Id);
                 });
+            }
+        };
+        note.Accepting += (_, e) =>
+        {
+            e.Handled = true;
+            if (Selected() is Org o && NoteDialog.ShowOrg(app, db, o))
+            {
+                Refresh(o.Id);
             }
         };
         delete.Accepting += (_, e) =>
@@ -152,12 +162,15 @@ internal static class OrgPicker
             app.RequestStop(dialog);
         };
 
-        dialog.Add(hint, list, details, open, add, rename, delete, demo, close);
+        dialog.Add(hint, list, details, open, add, rename, note, delete, demo, close);
         Refresh(currentOrgId);
         (orgs.Count > 0 ? (View)list : add).SetFocus();
         app.Run(dialog);
         return chosen;
     }
+
+    private static string NotePreview(string note) =>
+        note.Length == 0 ? "No organisation note. Note... can add the address and where goods ship from and to." : "Note: " + NoteRepository.Preview(note, 80);
 
     private static string Trim(string text, int width) => text.Length <= width ? text : text[..(width - 1)] + "~";
 

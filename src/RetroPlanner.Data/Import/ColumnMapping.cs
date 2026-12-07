@@ -18,6 +18,10 @@ public static class ImportFields
     public const string PackSize = "pack_size";
     public const string OnHand = "on_hand";
     public const string OnOrder = "on_order";
+    public const string Notes = "notes";
+
+    private static readonly string[] NoteSynonyms =
+        ["notes", "note", "remarks", "remark", "comment", "comments", "narration", "memo", "planner notes"];
 
     private static readonly string[] SkuSynonyms =
     [
@@ -39,6 +43,7 @@ public static class ImportFields
             "qty", "quantity", "qty ord", "qty ordered", "qty sold", "quantity sold", "sold qty", "sales qty",
             "sales quantity", "units", "units sold", "billed qty", "actual qty", "actual quantity", "net qty", "demand",
         ]),
+        new(Notes, "Notes", false, NoteSynonyms),
     ];
 
     public static IReadOnlyList<ImportField> Sku { get; } =
@@ -57,6 +62,7 @@ public static class ImportFields
         new(OnHand, "On hand", false,
             ["on hand", "onhand", "qty on hand", "stock", "stock on hand", "soh", "closing stock", "closing qty", "current stock"]),
         new(OnOrder, "On order", false, ["on order", "onorder", "qty on order", "open po", "open po qty", "po qty", "in transit"]),
+        new(Notes, "Notes", false, NoteSynonyms),
     ];
 
     public static IReadOnlyList<ImportField> For(ImportKind kind) => kind == ImportKind.Sales ? Sales : Sku;

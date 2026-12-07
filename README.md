@@ -4,11 +4,15 @@ A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
 
-> **Version 1.0.** Keep several organisations apart, import a SKU master and sales
+> **Version 1.1.** Keep several organisations apart, import a SKU master and sales
 > history from CSV or Excel with a preview and undo, forecast every SKU with a method
 > chosen by holdout error, see each SKU's sales and forecast as a chart, and get safety
 > stock, reorder points and a reorder list with order quantities, all exportable to
 > Excel. Help screens, a high-contrast mode and a made-up demo company are built in.
+>
+> New in 1.1: free-text **notes** on SKUs and sales months, and optional **AI insights**
+> from your own AI service (OpenAI, Azure, Gemini, xAI, OpenRouter, Anthropic, or Ollama
+> and LM Studio on your computer), shown beside the plan and never applied to it.
 >
 > On the project's made-up test data, forecast error is 28% to 44% lower than the earlier
 > web tool's. See [docs/accuracy-comparison.md](docs/accuracy-comparison.md) for how
@@ -16,10 +20,13 @@ interface.
 
 ## Privacy
 
-RetroPlanner makes no network connections. Your data stays in the .db file you choose.
+RetroPlanner makes no network connections unless you send a request to your own AI
+service. Your data stays in the .db file you choose.
 
 There is no telemetry, no update check and no sign-in. You can verify this with a
-firewall: `RetroPlanner.exe` makes no outbound connections. Windows itself
+firewall: `RetroPlanner.exe` makes no outbound connections, except to the AI endpoint
+you set up yourself, and only after you press **Send** on the preview of an AI request.
+If you never set up AI, it never connects. Windows itself
 (SmartScreen, Defender) may check a downloaded file; that traffic comes from Windows,
 not from RetroPlanner.
 
@@ -28,18 +35,28 @@ file, `retroplanner.db`, in the data folder (see [Where data is kept](#where-dat
 To back up or move your data, close RetroPlanner and copy that folder. Excel exports go
 only where you save them. **Help → Privacy and your data** shows the data folder in use.
 
-Checked for v1.0: neither RetroPlanner's own code nor its database, Excel and CSV
-libraries contain any network code. Terminal.Gui, the screen library, includes a
+**AI requests** (optional, F12) send the SKUs you mark, with their codes, descriptions,
+figures, recent sales and notes as written (including the organisation note, if you
+wrote one), to the endpoint you configured. The organisation name is not sent.
+You always see the exact text first. Keys are kept in
+Windows Credential Manager, not in the database. What your AI provider does with the
+request is governed by your agreement with them; a local service such as Ollama keeps
+everything on your computer.
+
+Checked for v1.0 and kept in v1.1: RetroPlanner's database, Excel and CSV code and
+libraries contain no network code. All network code is in one project,
+`src/RetroPlanner.Ai`, and a test checks that the engine and data layers reference no
+network library. Terminal.Gui, the screen library, includes a
 Unicode lookup client used only by its character-map control. RetroPlanner doesn't use that
 control, so the client never runs.
 
 ## Download
 
 From the [Releases](https://github.com/sajo-a/simplecast-retro/releases) page, download
-`RetroPlanner-1.0.0-win-x64.zip` and its `.sha256` file. Check the zip before opening it:
+`RetroPlanner-1.1.0-win-x64.zip` and its `.sha256` file. Check the zip before opening it:
 
 ```powershell
-(Get-FileHash .\RetroPlanner-1.0.0-win-x64.zip -Algorithm SHA256).Hash
+(Get-FileHash .\RetroPlanner-1.1.0-win-x64.zip -Algorithm SHA256).Hash
 ```
 
 The result must match the text in the `.sha256` file (ignoring upper and lower case).
@@ -57,22 +74,26 @@ Then extract the zip to a folder of your own, for example `Documents\RetroPlanne
 | F1 | Help topics |
 | F2 | SKU master |
 | F3 | Import sales |
+| F4 | Sales and notes |
 | F5 | Run forecast |
 | F6 | Switch organisation |
 | F7 | Forecast results |
 | F8 | Reorder list |
 | F9 | Export to Excel |
 | F10 | Menu |
+| F12 | Ask AI about SKUs |
 | Alt+X | Exit |
 | Enter | Edit the selected SKU (SKU master, reorder list), or open a forecast's detail and chart |
 | C | Chart and detail for the selected SKU (reorder list) |
+| N | Read or write the note (SKU master, Sales); double-clicking a note works too |
+| A | Note for a month with no sales yet (Sales) |
 | Esc | Close a dialog without saving |
 
 The mouse works too.
 
 **Help (F1)** has topics on getting started, keys, screens and colours, importing, how
-forecasts are chosen, how orders are worked out, reading the chart, privacy and the
-method references. **Help → About** shows the version and licence.
+forecasts are chosen, how orders are worked out, notes, AI insights, reading the chart,
+privacy and the method references. **Help → About** shows the version and licence.
 
 **Colours:** **View → High-contrast colours** switches to white on black with bright
 yellow and cyan highlights, for low vision, glare or a projector; **View → Classic blue
@@ -102,6 +123,57 @@ Use **File → Import SKU master** and **File → Import sales (F3)**. Files can
   import can be undone, then the one before it, and so on.
 - **SKU master:** a blank cell keeps the stored value. Blank lead time or service level
   uses the organisation default (7 days, 95%), shown as `default` in the SKU list.
+- **Notes:** an optional column named `Notes`, `Remarks`, `Comment` or `Narration` is
+  read into the SKU's note (SKU master) or the month's note (sales). A blank cell keeps
+  the stored note. Undoing the import keeps the notes.
+
+### Notes
+
+Notes are free text for what the sales history can't show: a promotion, a stock-out, an
+expected delivery date, a supplier's location or a lead-time risk.
+
+- **Organisation note:** **File → Organisation note**, or **Note...** on the
+  Organisations screen (F6). One note for the whole organisation, such as its address,
+  the regions it sells to and where suppliers ship from, so an AI request knows where
+  goods travel from and to. It applies to every SKU.
+- **SKU notes:** the SKU master (F2) has a Notes column showing the first line.
+  Double-click it, or press N, to read the whole note or write one.
+- **Month notes:** **F4** lists every SKU-month with its total and note, with a Find box.
+  Enter, N or double-click opens the note; A adds a note to a month with no sales yet,
+  such as next month's expected delivery.
+
+Notes are stored apart from the figures, so a re-import or undo never deletes one, and a
+note never changes a forecast or an order. They appear in the forecast detail and in the
+Excel export.
+
+### AI insights (optional)
+
+Bring your own AI. **AI → AI settings** holds one or more connections, each with a
+format (OpenAI-compatible or Anthropic Messages), endpoint, model, key and a time limit
+of 60 to 900 seconds (180 by default) that bounds the whole request. Presets fill in
+OpenAI, Azure OpenAI, Google Gemini, xAI, OpenRouter, Anthropic, Ollama and LM Studio.
+Endpoints must use https, except a service on this computer when you allow it.
+
+**F12** asks AI about up to 25 SKUs you mark (it starts on the SKU under the cursor):
+
+1. RetroPlanner builds a fixed request: an instruction to evaluate the deterministic
+   forecast and plan and give forecast-related insights, then each SKU's figures, the
+   forecast months, the reorder figures, the last 12 months of sales and its notes, after
+   the organisation note if there is one.
+2. You read the exact text and press Send or Cancel.
+3. The steps show as they happen: *Sending to AI*, *AI connection successful*,
+   *Awaiting AI response*, *Processing AI response*. Cancel stops it.
+4. The answer opens beside the plan: per SKU, the plan's status, order and safety stock
+   next to the AI's suggested order, extra safety stock and advice, with its reasons,
+   the notes it relied on and its assumptions.
+
+The AI is told not to invent facts and to label general or seasonal knowledge as such.
+A service without web tools has no live weather or news; it reasons only from your
+notes, the figures and what it generally knows. Every request is saved with its time,
+connection and model (**AI → AI insight history**, with the exact text sent and
+received). The reorder list shows the latest AI order and extra safety stock in their
+own columns, and the export has an *AI advice* sheet. **No AI figure is ever applied to
+a forecast or an order.**
 
 ### Where data is kept
 
@@ -170,7 +242,8 @@ service levels taken from the organisation defaults are shown in yellow. The for
 and worked examples are in [docs/methods/planning.md](docs/methods/planning.md).
 
 **F9** saves one Excel workbook for the organisation: a summary, the forecasts, every
-forecast month with its range, every method's holdout score, and the reorder plan.
+forecast month with its range, every method's holdout score, the reorder plan, every
+note and the latest AI advice per SKU.
 
 ## Method references
 
@@ -229,7 +302,8 @@ The accuracy comparison with the earlier web tool runs with
 | Path | What it is |
 | --- | --- |
 | `src/RetroPlanner` | The app: text UI and export |
-| `src/RetroPlanner.Data` | The database, file reading, imports, undo and the demo company. No UI references |
+| `src/RetroPlanner.Data` | The database, file reading, imports, undo, notes, the AI request text and the demo company. No UI or network references |
+| `src/RetroPlanner.Ai` | The only network code: sends a previewed request to your own AI service; keys in Windows Credential Manager |
 | `src/RetroPlanner.Engine` | Forecasting and inventory-planning maths. No UI, database or file-format references, so it can be tested alone |
 | `tests/RetroPlanner.Tests` | xUnit tests |
 | `tools/RetroPlanner.Compare` | Accuracy comparison with the earlier web tool's method. Not shipped |

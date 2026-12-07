@@ -3,6 +3,7 @@ using RetroPlanner.Data;
 using RetroPlanner.Data.Import;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
+using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
@@ -11,6 +12,8 @@ namespace RetroPlanner.Ui;
 /// <summary>
 /// The SKU master as a table. Lead time and service level that come from the
 /// organisation default are shown as "default" in a different colour; Enter edits a SKU.
+/// The Notes column shows the first line of the SKU's note; double-click it, or press N,
+/// to read the whole note or write one.
 /// </summary>
 internal sealed class SkuMasterView : Window
 {
@@ -20,6 +23,9 @@ internal sealed class SkuMasterView : Window
     private readonly Label _empty;
     private Org _org;
     private List<Sku> _skus = [];
+    private IReadOnlyDictionary<string, string> _notes = new Dictionary<string, string>();
+    private const int NotesColumn = 9;
+    private const int NotesWidth = 30;
 
     public SkuMasterView(IApplication app, Database db, Org org)
     {
@@ -46,7 +52,22 @@ internal sealed class SkuMasterView : Window
         _table.Accepting += (_, e) =>
         {
             e.Handled = true;
-            EditSelected();
+            if (_table.Value?.SelectedCell is { X: NotesColumn })
+            {
+                EditNote();
+            }
+            else
+            {
+                EditSelected();
+            }
+        };
+        _table.KeyDown += (_, key) =>
+        {
+            if (key == Key.N || key == Key.N.WithShift)
+            {
+                key.Handled = true;
+                EditNote();
+            }
         };
 
         _empty = new Label
@@ -56,7 +77,7 @@ internal sealed class SkuMasterView : Window
             Text = "No SKUs yet. Use File > Import SKU master, or File > Import sales (F3)\nwith 'Create unknown SKUs' ticked.",
             Visible = false,
         };
-        var help = new Label { X = 1, Y = Pos.AnchorEnd(1), Text = "Enter: edit SKU   'default' = organisation default is used" };
+        var help = new Label { X = 1, Y = Pos.AnchorEnd(1), Text = "Enter: edit SKU   N or double-click Notes: read or write the note   'default' = organisation default is used" };
         Add(_table, _empty, help);
         Reload();
     }
@@ -71,6 +92,7 @@ internal sealed class SkuMasterView : Window
     {
         long? keep = Selected()?.Id;
         _skus = new SkuRepository(_db).List(_org.Id).ToList();
+        _notes = new NoteRepository(_db).SkuNotes(_org.Id);
         Title = $"SKU master ({_skus.Count})";
         _empty.Visible = _skus.Count == 0;
         _table.Visible = _skus.Count > 0;
@@ -86,6 +108,7 @@ internal sealed class SkuMasterView : Window
             ["Pack"] = s => Num(s.PackSize),
             ["On hand"] = s => Num(s.OnHand),
             ["On order"] = s => Num(s.OnOrder),
+            ["Notes"] = s => NoteRepository.Preview(_notes.GetValueOrDefault(s.Code), NotesWidth),
         };
         _table.Table = new EnumerableTableSource<Sku>(_skus, columns);
 
@@ -103,6 +126,10 @@ internal sealed class SkuMasterView : Window
             style.MinWidth = 8;
         }
 
+        var notesStyle = _table.Style.GetOrCreateColumnStyle(NotesColumn);
+        notesStyle.MaxWidth = NotesWidth;
+        notesStyle.MinWidth = 8;
+
         if (keep is long id && _skus.FindIndex(s => s.Id == id) is int row and >= 0)
         {
             _table.SetSelection(0, row, false);
@@ -110,6 +137,8 @@ internal sealed class SkuMasterView : Window
 
         _table.Update();
     }
+
+    public string? SelectedSkuCode => Selected()?.Code;
 
     private Sku? Selected()
     {
@@ -124,6 +153,14 @@ internal sealed class SkuMasterView : Window
     private void EditSelected()
     {
         if (Selected() is Sku sku && SkuEditDialog.Show(_app, _db, _org, sku))
+        {
+            Reload();
+        }
+    }
+
+    private void EditNote()
+    {
+        if (Selected() is Sku sku && NoteDialog.Show(_app, _db, _org, sku.Code, NoteRepository.SkuLevel))
         {
             Reload();
         }

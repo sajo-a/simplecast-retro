@@ -103,7 +103,8 @@ internal static class ImportWizard
             X = 2,
             Y = 1,
             Text = $"{p.RowsIn} rows read.  New {unit}: {p.Inserted}   Replaced: {p.Updated}   Unchanged: {p.Unchanged}   " +
-                   $"Rejected rows: {p.Rejected.Count}" + (isSales && p.NewSkus > 0 ? $"   New SKUs: {p.NewSkus}" : string.Empty),
+                   $"Rejected rows: {p.Rejected.Count}" + (isSales && p.NewSkus > 0 ? $"   New SKUs: {p.NewSkus}" : string.Empty) +
+                   (p.NotesSaved > 0 ? $"   Notes: {p.NotesSaved}" : string.Empty),
         };
 
         var lines = new ObservableCollection<string>();
