@@ -206,6 +206,8 @@ from the months up to the last closed month. For each SKU RetroPlanner:
 - picks the lowest MAPE (WAPE when a held-out month is 0), keeps last run's method
   unless the new winner is more than 10% better, and forecasts with the winner.
 
+Every formula is listed under [How the forecast is calculated](#how-the-forecast-is-calculated).
+
 **F7** lists the results. Enter on a SKU shows a block-character chart of its monthly
 sales and forecast with the planning range, why its method won, every candidate's score
 and parameters, the last 12 months of sales and the months ahead, and lets you force a
@@ -247,6 +249,200 @@ and worked examples are in [docs/methods/planning.md](docs/methods/planning.md).
 **F9** saves one Excel workbook for the organisation: a summary, the forecasts, every
 forecast month with its range, every method's holdout score, the reorder plan, every
 note and the latest AI advice per SKU.
+
+## How the forecast is calculated
+
+RetroPlanner uses standard industry methods to calculate the forecast
+**deterministically**: the same sales history and settings always give the same
+forecast and the same order. There is no machine learning, no random starting point and
+no online service in the calculation. Every number comes from a named textbook method,
+and the screen shows which method was used, its tuned parameters and its score.
+
+Notation used below:
+
+```
+y[t]      sales in month t (t = 0 is the first month with a sale)
+F[t]      forecast for month t, made at the end of month t-1
+F(h)      forecast h months after the last closed month
+L, b, s   level, trend and seasonal parts of a smoothing method
+α β γ φ   smoothing weights for level, trend and season, and the trend damping
+```
+
+### 1. Preparing the sales
+
+- Sales are totalled per SKU per calendar month, with returns netted in.
+- The series runs from the first month with a sale to the last closed month (the month
+  before today). Months in between with no sales count as 0.
+- A month with negative sales (more returns than sales) counts as 0.
+- The current, unfinished month is not used.
+
+### 2. Classifying demand
+
+```
+zero share = months with 0 sales / all months
+CV         = population standard deviation / mean     (coefficient of variation)
+```
+
+| Class | Rule | Methods tried |
+|---|---|---|
+| Limited | fewer than 6 months | SES only, no holdout test, low confidence |
+| Intermittent | zero share 30% or more | Naive, SES, Croston, SBA |
+| Stable | CV below 0.5 | Naive, SES, damped Holt, Holt-Winters |
+| Variable | CV 0.5 to 1.0 | as Stable |
+| Volatile | CV above 1.0 | as Stable |
+
+Damped Holt needs 6 or more training months; Holt-Winters needs 24 training months, so
+30 months of history.
+
+### 3. Forecasting methods
+
+**Naive.** Next month equals this month.
+
+```
+F[t] = y[t-1]
+F(h) = y[last]
+```
+
+**Simple exponential smoothing (SES).** A weighted average that leans on recent months.
+
+```
+start:   L = y[0]
+each t:  F[t] = L
+         L    = L + α × (y[t] - L)
+ahead:   F(h) = L
+```
+
+**Damped Holt (Gardner and McKenzie).** Level plus a trend that flattens out over time.
+
+```
+start:   L, b = intercept and slope of a least-squares line through months 0 to 3
+each t:  F[t]  = L + φ × b
+         L'    = α × y[t] + (1 - α) × (L + φ × b)
+         b     = β × (L' - L) + (1 - β) × φ × b
+         L     = L'
+ahead:   F(h)  = L + (φ + φ² + ... + φʰ) × b
+```
+
+**Holt-Winters, additive, 12-month season.** Level, trend and a seasonal amount for
+each calendar month.
+
+```
+start:   m1, m2 = average of year 1 and of year 2
+         b      = (m2 - m1) / 12
+         L      = m1 + 5.5 × b                       (level moved to month 11)
+         s[i]   = y[i] - m1                          for i = 0 to 11
+each t (from month 12):
+         F[t]   = L + b + s[t-12]
+         L'     = α × (y[t] - s[t-12]) + (1 - α) × (L + b)
+         b      = β × (L' - L) + (1 - β) × b
+         s[t]   = γ × (y[t] - L') + (1 - γ) × s[t-12]
+         L      = L'
+ahead:   F(h)   = L + h × b + s[same calendar month in the last year]
+```
+
+**Croston (intermittent demand).** Smooths the size of each sale and the gap between
+sales separately.
+
+```
+start:   z = first non-zero sale,  p = 1
+each t:  F[t] = z / p
+         if y[t] > 0:
+             q = months since the last sale
+             z = z + α × (y[t] - z)
+             p = p + α × (q - p)
+ahead:   F(h) = z / p
+```
+
+**SBA, Syntetos-Boylan approximation.** Croston with its known over-forecast removed.
+
+```
+F = (1 - α / 2) × z / p
+```
+
+Every forecast is floored at 0.
+
+### 4. Choosing the method for each SKU
+
+1. **Hold out** the last 3 months (6 months when the SKU has 24 or more months).
+2. **Tune** each method on the months before the holdout. RetroPlanner tries every
+   value in the grid and keeps the one with the lowest mean squared one-step error
+   (the first one wins a tie):
+
+   | Weight | Values tried |
+   |---|---|
+   | α (SES, Holt, Holt-Winters) | 0.1, 0.2, ... 0.9 |
+   | β (trend) | 0.05, 0.1, 0.2, 0.3 |
+   | γ (season) | 0.05, 0.1, 0.2, 0.3 |
+   | φ (damping) | 0.8, 0.9, 0.98 |
+   | α (Croston, SBA) | 0.05, 0.1, 0.15, 0.2, 0.3 |
+
+3. **Score** each tuned method on the held-out months:
+
+   ```
+   MAPE = average of |actual - forecast| / actual            (normal case)
+   WAPE = total |actual - forecast| / total actual           (a held-out month is 0)
+   MAE  = average of |actual - forecast|                     (every held-out month is 0)
+   ```
+
+4. **Pick** the lowest score. A tie goes to the simpler method: Naive, SES, Holt,
+   Holt-Winters (Naive, SES, Croston, SBA for intermittent demand).
+5. **Keep** last run's method unless the new winner scores more than 10% better:
+   switch only if `new score < 0.9 × old score`.
+6. **Override:** a method you force for the SKU replaces the winner, if it can run.
+7. **Refit** the chosen method on the whole history and forecast 1 to 24 months ahead.
+
+**Confidence:** High when the score is below 20%, Medium from 20% to 50% (and at most
+Medium for a Volatile SKU), Low above 50%, with limited history or when scored by MAE.
+
+### 5. Forecast error and planning range
+
+```
+σ          = RMSE of the chosen method's one-step errors over the last 12 months
+           = √( average of (y[t] - F[t])² )
+z          = inverse standard normal of the service level   (95% gives 1.6449)
+range(h)   = F(h) ± z × σ × √h,  low end floored at 0
+```
+
+If a series is too short to have any one-step error, σ is the average monthly sales.
+
+### 6. Reorder quantities (periodic review)
+
+```
+lead time     LT days;  review period R months;  1 month = 30 days
+P             = LT + 30 × R                          protection period, days
+safety stock  SS  = z × σ × √(P / 30)
+D(d)          = forecast demand over d days: whole months plus a pro-rated part month
+                (45 days = F(1) + 0.5 × F(2))
+reorder point ROP = D(LT) + SS
+order-up-to   S   = D(P) + SS
+position      IP  = on hand + on order
+order due     when IP ≤ ROP
+raw order     = S - IP
+suggested     = raw order raised to the MOQ, then rounded up to whole packs
+days of cover = days until IP runs out against the forecast
+```
+
+The service level is a cycle service level: 95% means that in about 19 of 20
+replenishment cycles the shelf does not run empty. Lead-time variability is not
+modelled.
+
+**Worked example.** Forecast 100 a month, σ = 20, lead time 30 days, review 1 month,
+service level 95%, 50 on hand, nothing on order:
+
+```
+z   = 1.6449
+P   = 30 + 30                    = 60 days
+SS  = 1.6449 × 20 × √(60 / 30)   = 46.52
+ROP = 100 + 46.52                = 146.52
+S   = 200 + 46.52                = 246.52
+IP  = 50                         ≤ ROP, so an order is due
+order = 246.52 - 50 = 196.52     rounded up to 197
+```
+
+The full rules, edge cases and golden test cases are in
+[docs/methods/forecasting.md](docs/methods/forecasting.md) and
+[docs/methods/planning.md](docs/methods/planning.md). AI insights (optional) never feed
+into any of these figures.
 
 ## Method references
 
