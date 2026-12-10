@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SimpleCast RetroPlanner: offline forecasts and reorder plans in text mode</title>
+  <meta name="description" content="A free, offline Windows program that turns a small business's sales history into monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode interface.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4eddb">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="sheet">
+    <div class="stripes" aria-hidden="true"></div>
+
+    <header>
+      <nav class="nav" aria-label="Main">
+        <a href="#top">SimpleCast RetroPlanner</a>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#screens">Screens</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#ai">AI</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a class="nav-cta" href="#download">Get it free</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- ============================================================ COVER -->
+      <section class="cover" id="top" aria-labelledby="title">
+        <p class="burst" aria-label="New: version 1.1 with bring-your-own AI"><span><strong>New!</strong>Version 1.1 with your own AI</span></p>
+
+        <div>
+          <p class="eyebrow">Inventory forecasting software for Windows&nbsp;10 and 11 PCs</p>
+          <h1 class="title" id="title">
+            <span class="small">SimpleCast</span>
+            <span class="big">RetroPlanner</span>
+          </h1>
+          <div class="double-rule" aria-hidden="true"></div>
+          <p class="slogan">Know what to order, before you run&nbsp;out.</p>
+          <p class="lede">
+            Monthly SKU forecasts, safety stock and reorder lists for small businesses,
+            worked out from your own sales history. Offline, deterministic and in
+            glorious text mode.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-red" href="#download">Get v1.1.0 free</a>
+            <a class="btn" href="#how">See the maths</a>
+          </div>
+        </div>
+
+        <figure class="monitor">
+          <div class="monitor-case">
+            <div class="monitor-glass">
+              <img src="img/forecast-detail.png" width="1897" height="1020"
+                   alt="RetroPlanner's forecast detail for SKU PLAY-1005 Plush Bear: a block chart of 36 months of sales followed by a 12-month forecast with its range, the Holt-Winters method chosen with MAPE 26.7% against Holt, Naive and SES, the SKU note 'Soft toy; Q4 gifting peak', and each method's holdout score and parameters.">
+            </div>
+          </div>
+          <div class="monitor-stand" aria-hidden="true"></div>
+          <figcaption>Actual screen from the program: the forecast chart, why Holt-Winters won, the SKU's note and every method's holdout score.</figcaption>
+        </figure>
+      </section>
+
+      <div class="stripes thin" aria-hidden="true"></div>
+
+      <!-- ============================================================ FEATURES -->
+      <section class="section" id="features" aria-labelledby="features-title">
+        <h2 class="bar" id="features-title"><span class="label">What it does for you</span></h2>
+        <ul class="features">
+          <li class="feature">
+            <h3><span class="key">F5</span> Forecast every SKU</h3>
+            <p>Six textbook methods compete on your own history. The one with the lowest holdout error wins, and the screen tells you why.</p>
+          </li>
+          <li class="feature">
+            <h3><span class="key">F8</span> Reorder list</h3>
+            <p>Safety stock, reorder point and order-up-to level for every SKU, with order quantities raised to your MOQ and rounded to whole packs.</p>
+          </li>
+          <li class="feature">
+            <h3><span class="key">F3</span> Import with undo</h3>
+            <p>Bring in a SKU master and sales from CSV or Excel. Preview every change first, and undo any import later.</p>
+          </li>
+          <li class="feature">
+            <h3><span class="key">F4</span> Notes</h3>
+            <p>Free-text notes on the organisation, each SKU and each sales month: promotions, stock-outs, delivery dates, where goods ship from.</p>
+          </li>
+          <li class="feature">
+            <h3><span class="key">F9</span> Excel export</h3>
+            <p>One workbook with the forecasts, every month's range, each method's score, the reorder plan, notes and AI advice.</p>
+          </li>
+          <li class="feature">
+            <h3><span class="key">F6</span> Many organisations</h3>
+            <p>Keep several businesses apart in one file. A made-up demo company lets you explore before importing anything.</p>
+          </li>
+        </ul>
+        <p class="pull">Same history, same settings, same answer. Every&nbsp;time.</p>
+      </section>
+
+      <!-- ============================================================ SCREENSHOTS -->
+      <section class="section" id="screens" aria-labelledby="screens-title">
+        <h2 class="bar" id="screens-title"><span class="label">See it in action</span></h2>
+        <div class="gallery">
+          <figure class="shot">
+            <a href="img/forecast-results.png"><img src="img/forecast-results.png" width="1897" height="1011" loading="lazy" alt="RetroPlanner forecast results for 30 toy and stationery SKUs, with columns for demand class, method, MAPE or WAPE score, confidence, safety stock, order and the next three months."></a>
+            <figcaption><b>Fig. 1</b> <strong>Forecast results (F7).</strong> Every SKU with its demand class, chosen method, holdout score, confidence, safety stock and the months ahead.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="img/sku-master.png"><img src="img/sku-master.png" width="1917" height="1020" loading="lazy" alt="RetroPlanner SKU master listing 30 SKUs with unit, lead time, service level, MOQ, pack size, on hand, on order and a notes column such as Back-to-school seasonal."></a>
+            <figcaption><b>Fig. 2</b> <strong>SKU master (F2).</strong> Lead time, service level, MOQ, pack size, stock on hand and on order, and a note for each SKU.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="img/sales-history.png"><img src="img/sales-history.png" width="1912" height="1015" loading="lazy" alt="RetroPlanner sales view listing monthly quantities for each SKU from December 2023, with a Find SKU box and a Note column."></a>
+            <figcaption><b>Fig. 3</b> <strong>Sales and notes (F4).</strong> Every SKU-month of imported sales, with a Find box and a note on any month.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="img/organisation-note.png"><img src="img/organisation-note.png" width="1916" height="1020" loading="lazy" alt="RetroPlanner organisation note dialog for Acme Toy and Supplies Co, saying it works out of four US locations with headquarters in Pasadena and 70% of sales on the East Coast."></a>
+            <figcaption><b>Fig. 4</b> <strong>Organisation note.</strong> Where the business is and where goods ship from and to, sent with every AI request.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="img/ask-ai-choose.png"><img src="img/ask-ai-choose.png" width="1917" height="1031" loading="lazy" alt="RetroPlanner Ask AI dialog listing SKUs with check boxes and plan status, one SKU marked, and a choice of two AI connections at the bottom."></a>
+            <figcaption><b>Fig. 5</b> <strong>Ask AI (F12).</strong> Mark up to 25 SKUs and pick which of your own AI connections to send to.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="img/ask-ai-sending.png"><img src="img/ask-ai-sending.png" width="1892" height="1007" loading="lazy" alt="RetroPlanner progress dialog for an AI request showing Sending to AI, AI connection successful and Awaiting AI response with timings, elapsed 17 of 180 seconds, and a Cancel button."></a>
+            <figcaption><b>Fig. 6</b> <strong>Every step shown.</strong> Sending, connected and awaiting the response, with the time used against the limit.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a href="img/ai-advice.png"><img src="img/ai-advice.png" width="1882" height="1025" loading="lazy" alt="RetroPlanner AI insights screen with a red banner saying advice only, a table comparing the plan with the AI suggestion for PLAY-1008, and the AI advice, reasons, notes relied on and general-knowledge assumptions."></a>
+            <figcaption><b>Fig. 7</b> <strong>AI advice beside the plan.</strong> A red banner says nothing was changed. The plan and the AI suggestion sit side by side, with reasons and assumptions.</figcaption>
+          </figure>
+        </div>
+        <p class="fine">Screens shown are from version 1.1 with a fictitious demonstration company. Select a screen to see it full size.</p>
+      </section>
+
+      <!-- ============================================================ HOW -->
+      <section class="section" id="how" aria-labelledby="how-title">
+        <h2 class="bar" id="how-title"><span class="label">How it works</span></h2>
+        <p class="intro">
+          RetroPlanner uses standard industry methods to calculate the forecast
+          <strong>deterministically</strong>: the same sales history and settings always give
+          the same forecast and the same order. No machine learning, no random starts, no
+          cloud service in the calculation.
+        </p>
+
+        <div class="how">
+          <ol class="steps">
+            <li><strong>Prepare.</strong> Monthly totals per SKU, gaps filled with 0, the unfinished month left out.</li>
+            <li><strong>Classify.</strong> Limited, intermittent, stable, variable or volatile, by zero share and coefficient of variation.</li>
+            <li><strong>Hold out.</strong> The last 3 months (6 with two years of history) are hidden while each method is tuned.</li>
+            <li><strong>Score.</strong> MAPE on the hidden months (WAPE when a month is 0). Lowest wins; ties go to the simpler method.</li>
+            <li><strong>Stay steady.</strong> Last run's method is kept unless the new winner is more than 10% better.</li>
+            <li><strong>Plan.</strong> Periodic review with lead time plus review period, as below.</li>
+          </ol>
+
+          <table class="spec">
+            <caption>The six methods inside</caption>
+            <thead>
+              <tr><th scope="col">Method</th><th scope="col">Formula</th><th scope="col">Suits</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Naive</th><td><code>F[t] = y[t-1]</code></td><td>Short or steady history</td></tr>
+              <tr><th scope="row">Simple exponential smoothing</th><td><code>L = L + α(y[t] − L)</code></td><td>A level with no trend</td></tr>
+              <tr><th scope="row">Damped Holt</th><td><code>F(h) = L + (φ + … + φʰ)b</code></td><td>A trend that eases off</td></tr>
+              <tr><th scope="row">Holt-Winters</th><td><code>F(h) = L + hb + s[month]</code></td><td>A yearly seasonal pattern</td></tr>
+              <tr><th scope="row">Croston</th><td><code>F = z / p</code></td><td>Many months with no sales</td></tr>
+              <tr><th scope="row">SBA</th><td><code>F = (1 − α/2) z / p</code></td><td>The same, with Croston's bias corrected</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+<pre class="typed" aria-label="Reorder formulas">safety stock  SS  = z × σ × √((lead time + review period) / 30)
+reorder point ROP = demand over the lead time + SS
+order-up-to   S   = demand over lead time + review period + SS
+order         when on hand + on order ≤ ROP:  S − (on hand + on order),
+              raised to the MOQ and rounded up to whole packs</pre>
+      </section>
+
+      <!-- ============================================================ AI -->
+      <section class="section" id="ai" aria-labelledby="ai-title">
+        <div class="sidebar">
+          <p class="flag">New in version 1.1 · optional</p>
+          <h2 class="visually-hidden" id="ai-title">Bring your own AI</h2>
+          <h3 aria-hidden="true">Bring your own AI</h3>
+          <div class="split">
+            <div>
+              <p>
+                Keeping up with the times, without giving up control. Press <span class="key">F12</span>,
+                mark up to 25 SKUs, and RetroPlanner sends their forecast, plan, recent sales and
+                your notes to <em>your</em> AI service with a fixed instruction: evaluate the plan
+                and give forecast-related insights.
+              </p>
+              <p>
+                Notes such as “delivery expected 10 December” or “supplier is in Buffalo, NY” let
+                the AI flag what history cannot show, like a winter storm on the delivery route.
+              </p>
+            </div>
+            <ul class="ticks">
+              <li>You read the exact text before anything is sent.</li>
+              <li>AI advice sits beside the plan and never changes a figure.</li>
+              <li>OpenAI, Azure OpenAI, Gemini, xAI, OpenRouter, Anthropic, or Ollama and LM Studio on your own PC.</li>
+              <li>Keys stay in Windows Credential Manager, never in the data file.</li>
+              <li>The organisation name is never sent.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ PRIVACY + REQUIREMENTS -->
+      <section class="section" id="privacy" aria-labelledby="privacy-title">
+        <h2 class="bar" id="privacy-title"><span class="label">Your data stays put</span></h2>
+        <div class="facts">
+          <div>
+            <p class="big">
+              RetroPlanner makes no network connections unless you send a request to your own AI
+              service. Your data stays in the .db file you choose.
+            </p>
+            <ul class="ticks">
+              <li>No telemetry, no update check, no sign-in, no account.</li>
+              <li>Everything lives in one SQLite file you can back up by copying a folder.</li>
+              <li>Run it from a USB stick with portable mode.</li>
+              <li>Never set up AI and it never connects. Check it with your firewall.</li>
+            </ul>
+          </div>
+          <aside class="reqs" aria-labelledby="reqs-title">
+            <h3 id="reqs-title">System requirements</h3>
+            <dl>
+              <dt>Computer</dt><dd>PC with Windows 10 or 11, 64-bit (x64)</dd>
+              <dt>Disk</dt><dd>About 40 MB for the program, plus your data file</dd>
+              <dt>Display</dt><dd>Windows Terminal or the classic console, 120 × 30 characters</dd>
+              <dt>Mouse</dt><dd>Optional. Every command has a key.</dd>
+              <dt>Internet</dt><dd>Not required. Only for the optional AI.</dd>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============================================================ KEYS -->
+      <section class="section" aria-labelledby="keys-title">
+        <h2 class="bar" id="keys-title"><span class="label">Function keys, like it's 1986</span></h2>
+        <div class="template">
+          <ul class="fkeys">
+            <li><span class="key">F1</span> Help</li>
+            <li><span class="key">F2</span> SKU master</li>
+            <li><span class="key">F3</span> Import</li>
+            <li><span class="key">F4</span> Sales &amp; notes</li>
+            <li><span class="key">F5</span> Run forecast</li>
+            <li><span class="key">F6</span> Organisation</li>
+            <li><span class="key">F7</span> Results</li>
+            <li><span class="key">F8</span> Reorder list</li>
+            <li><span class="key">F9</span> Excel export</li>
+            <li><span class="key">F12</span> Ask AI</li>
+          </ul>
+          <p class="template-label" aria-hidden="true">RetroPlanner key template</p>
+        </div>
+        <p class="note">The mouse works too. A high-contrast colour scheme is one menu click away.</p>
+      </section>
+
+      <!-- ============================================================ DOWNLOAD -->
+      <section class="section" id="download" aria-labelledby="download-title">
+        <h2 class="bar" id="download-title"><span class="label">Get your copy today</span></h2>
+        <div class="coupon">
+          <div class="coupon-grid">
+            <div>
+              <h3>Yes! <em>I want RetroPlanner 1.1</em></h3>
+              <div class="price"><span class="amount">FREE</span><span class="was">No sign-up. No mailing list. MIT licence.</span></div>
+              <p class="dl-name">RetroPlanner-1.1.0-win-x64.zip</p>
+              <p>One self-contained exe. Nothing else to install.</p>
+              <a class="btn btn-red" href="https://github.com/sajo-a/simplecast-retro/releases/latest">Download now</a>
+            </div>
+            <div>
+              <p class="checkline">Check the download before opening it, in PowerShell:</p>
+<pre class="cmd">(Get-FileHash .&#92;RetroPlanner-1.1.0-win-x64.zip -Algorithm SHA256).Hash</pre>
+              <p class="checkline">It must match:</p>
+              <p class="hash">b0665b344e1060ff89f19262c75edc0b5f008781ef27f68ba938ef018a624f15</p>
+              <p class="note">The exe is not code-signed, so Windows SmartScreen may warn the first time. Choose <em>More info</em>, then <em>Run anyway</em>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p class="tagline">Very Free and Not-A-SaaS</p>
+      <p>SimpleCast RetroPlanner · © 2026 Ojas Amalnerkar · MIT Licence · <a href="https://github.com/sajo-a/simplecast-retro">Source on GitHub</a></p>
+      <p>Windows is a trademark of Microsoft Corporation. Other product names belong to their owners.</p>
+    </footer>
+    <div class="stripes thin" aria-hidden="true"></div>
+  </div>
+</body>
+</html>
