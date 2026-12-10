@@ -3,6 +3,10 @@
 A free, offline Windows program that turns a small business's sales history into
 monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
 interface.
+<img width="1897" height="1011" alt="Forecast_all_skus" src="https://github.com/user-attachments/assets/555a4d1b-2e46-4588-8094-b804041537e8" />
+<img width="1910" height="1007" alt="Forecast_Example_1" src="https://github.com/user-attachments/assets/894563d5-de86-447a-8bc9-991f35d52f0b" />
+
+
 
 > **Version 1.1.** Keep several organisations apart, import a SKU master and sales
 > history from CSV or Excel with a preview and undo, forecast every SKU with a method
