@@ -1,26 +1,43 @@
 # SimpleCast RetroPlanner
 
-A free, offline Windows program that turns a small business's sales history into
-monthly SKU forecasts, safety stock and reorder suggestions, in a DOS-era text-mode
-interface.
-<img width="1897" height="1011" alt="Forecast_all_skus" src="https://github.com/user-attachments/assets/555a4d1b-2e46-4588-8094-b804041537e8" />
-<img width="1910" height="1007" alt="Forecast_Example_1" src="https://github.com/user-attachments/assets/894563d5-de86-447a-8bc9-991f35d52f0b" />
+**Offline inventory forecasting for small businesses, in a DOS-style text interface.**
+Import your sales history and RetroPlanner forecasts every SKU, works out safety stock and
+reorder points, and lists what to order. One Windows exe: no account, no subscription, no
+telemetry.
 
+**[Download v1.1.1](https://github.com/sajo-a/simplecast-retro/releases/latest)** ·
+[Website](https://sajo-a.github.io/simplecast-retro/) ·
+[How the forecast is calculated](#how-the-forecast-is-calculated) ·
+[Privacy](#privacy)
 
+<img width="1897" height="1011" alt="Forecast results: 30 SKUs with demand class, chosen method, holdout score, confidence, safety stock and the next three months" src="https://github.com/user-attachments/assets/555a4d1b-2e46-4588-8094-b804041537e8" />
+<img width="1910" height="1007" alt="Forecast detail for one SKU: a chart of 36 months of sales and 12 months of forecast, why Holt-Winters was chosen, and each method's holdout score" src="https://github.com/user-attachments/assets/894563d5-de86-447a-8bc9-991f35d52f0b" />
 
-> **Version 1.1.** Keep several organisations apart, import a SKU master and sales
-> history from CSV or Excel with a preview and undo, forecast every SKU with a method
-> chosen by holdout error, see each SKU's sales and forecast as a chart, and get safety
-> stock, reorder points and a reorder list with order quantities, all exportable to
-> Excel. Help screens, a high-contrast mode and a made-up demo company are built in.
->
-> New in 1.1: free-text **notes** on SKUs and sales months, and optional **AI insights**
-> from your own AI service (OpenAI, Azure, Gemini, xAI, OpenRouter, Anthropic, or Ollama
-> and LM Studio on your computer), shown beside the plan and never applied to it.
->
-> On the project's made-up test data, forecast error is 28% to 44% lower than the earlier
-> web tool's. See [docs/accuracy-comparison.md](docs/accuracy-comparison.md) for how
-> this was measured and its limits.
+## What it does
+
+- **Forecasts every SKU** with six textbook methods: Naive, simple exponential smoothing,
+  damped Holt, Holt-Winters, Croston and SBA. They compete on your own most recent months;
+  the lowest error wins and the screen shows why. Same data and settings, same answer,
+  every time.
+- **Plans reorders:** safety stock, reorder point and order quantity, raised to the MOQ and
+  rounded up to whole packs.
+- **Imports** a SKU master and sales from CSV or Excel with a preview and undo, and
+  **exports** everything to one Excel workbook.
+- **Notes** on the organisation, each SKU and each sales month.
+- **Optional AI insights** from your own AI service (OpenAI, Azure, Gemini, xAI,
+  OpenRouter, Anthropic, or Ollama and LM Studio on your computer). You see the exact text
+  before it is sent, and the advice sits beside the plan without changing a figure.
+- Several organisations in one file, a made-up demo company, help screens and a
+  high-contrast mode.
+
+**Who it is for:** a shop or wholesaler with tens to a few hundred SKUs that reorders
+monthly, today from a spreadsheet. It needs Windows 10 or 11 (64-bit). It plans in months,
+not days or weeks, and does not model variable supplier lead times.
+
+**Accuracy:** on synthetic test data, forecast error is 28% to 44% lower than the simple
+web tool RetroPlanner replaced. It has not yet been benchmarked on a public dataset. See
+[docs/accuracy-comparison.md](docs/accuracy-comparison.md) for how this was measured and
+its limits.
 
 ## Privacy
 
