@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using RetroPlanner.Engine.Planning;
 
 namespace RetroPlanner.Data.Ai;
 
@@ -158,7 +159,8 @@ public static class AiAnswerParser
             return null;
         }
 
-        return Math.Round(value, 2);
+        // Nobody buys half a unit: the AI's quantities are rounded up to whole units (ADR 002).
+        return ReadableFigures.Up(value);
     }
 
     /// <summary>One line, trimmed and capped, so stored lists stay one item per line.</summary>

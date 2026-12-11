@@ -88,7 +88,7 @@ F9 writes one workbook per organisation:
 | Forecasts | One per SKU: class, method, metric and score, confidence, σ, explanation, each month and the total |
 | Forecast months | One per SKU per month: forecast, range low and high |
 | Method scores | One per SKU per candidate method: rank, score, tuned parameters, whether it was used |
-| Reorder plan | One per SKU, order-now first: status, stock, lead time and service level with their source (SKU or default), σ, safety stock, reorder point, order-up-to level, days of cover, MOQ, pack size, order before and after rounding |
+| Reorder plan | One per SKU, order-now first: status, stock, lead time and service level with their source (SKU or default), σ, safety stock, reorder point, order-up-to level, days of cover, MOQ, pack size, order before rounding (working figure) and suggested order; plan figures in whole units |
 
 MAPE and WAPE scores are written as percentages, MAE in units, with a unit column.
 
@@ -114,3 +114,21 @@ Golden case B adds pro-rating and a pack size: L = 45 days, forecast 80, 100, 12
 pack 12. D(L) = 80 + 0.5 × 100 = 130. P = 75 days, so D(P) = 80 + 100 + 0.5 × 120 = 240.
 SS = 1.6449 × 15 × √2.5 = 39.01. ROP = 169.01, S = 279.01. With IP = 100, the raw
 quantity is 179.01, which rounds up to 15 packs of 12 = **180**.
+
+## How the figures are shown
+
+The formulas above keep full precision. The screens, the Excel export and the AI request
+show the plan in whole units ([ADR-002](../adr/002-readable-whole-unit-plan.md)):
+
+| Figure | Shown as | Golden case A |
+| --- | --- | --- |
+| Safety stock | rounded up | 46.52 → 47 |
+| Lead-time demand | nearest whole unit | 100 |
+| Reorder point | highest whole position with IP ≤ ROP | 146.52 → 146 |
+| Order-up-to level | rounded up | 246.52 → 247 |
+| Days of cover | rounded down | |
+| Monthly forecast and range | one decimal (an average) | 100.0 |
+
+For whole-unit stock these give the same trigger and the same order as the exact figures:
+IP ≤ 146.52 exactly when IP ≤ 146, and ⌈246.52 − IP⌉ = 247 − IP. The export keeps the
+exact raw quantity as *Order before rounding (working figure)*.

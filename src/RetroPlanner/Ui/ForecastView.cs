@@ -93,7 +93,7 @@ internal sealed class ForecastView : Window
             ["Method"] = f => Tournament.Name(f.Method) + (f.Overridden ? "*" : f.KeptPrevious ? "~" : string.Empty),
             ["Score"] = f => f.Score is double s ? $"{Tournament.MetricName(f.Metric)} {Tournament.FormatScore(f.Metric, s)}" : "no holdout",
             ["Conf."] = f => f.Confidence.ToString(),
-            ["Safety"] = f => plans.TryGetValue(f.SkuId, out var p) && p.Result is { } r ? Num(r.SafetyStock) : string.Empty,
+            ["Safety"] = f => plans.TryGetValue(f.SkuId, out var p) && p.Result is { } r ? Num(r.Readable.SafetyStock) : string.Empty,
             ["Order"] = f => plans.TryGetValue(f.SkuId, out var p) && p.Status is PlanStatus.OrderNow or PlanStatus.Ok ? Num(p.OrderQuantity) : string.Empty,
         };
         for (int i = 0; i < Math.Min(3, first.Count); i++)
@@ -166,8 +166,8 @@ internal static class ForecastDetailDialog
 
             if (ai.Insight.SuggestedOrder is not null || ai.Insight.ExtraSafetyStock is not null)
             {
-                lines.Add($"  AI suggested order: {(ai.Insight.SuggestedOrder is double o ? o.ToString("#,0.##", CultureInfo.InvariantCulture) : "-")}" +
-                          $"   AI extra safety stock: {(ai.Insight.ExtraSafetyStock is double x ? x.ToString("#,0.##", CultureInfo.InvariantCulture) : "-")}");
+                lines.Add($"  AI suggested order: {(ai.Insight.SuggestedOrder is double o ? o.ToString("#,0", CultureInfo.InvariantCulture) : "-")}" +
+                          $"   AI extra safety stock: {(ai.Insight.ExtraSafetyStock is double x ? x.ToString("#,0", CultureInfo.InvariantCulture) : "-")}");
             }
 
             foreach (string a in ai.Insight.Assumptions)
@@ -207,7 +207,7 @@ internal static class ForecastDetailDialog
         lines.Add(string.Empty);
         lines.Add($"Parameters re-tuned on all {f.HistoryMonths} months: {Params(f.Method, f.Parameters)}");
         lines.Add(string.Empty);
-        lines.Add($"{"Month",-10} {"Sales",10} {"Forecast",10} {"Range low",10} {"Range high",11}");
+        lines.Add($"{"Month",-10} {"Sales",10} {"Avg/month",10} {"Range low",10} {"Range high",11}");
         foreach (var (period, qty) in sales.TakeLast(TableSalesMonths))
         {
             lines.Add($"{Period.Label(period),-10} {qty,10:#,0.#}");
@@ -219,6 +219,7 @@ internal static class ForecastDetailDialog
         }
 
         lines.Add(string.Empty);
+        lines.Add("Avg/month is the average expected sales, so it can have a decimal; orders are always whole units.");
         lines.Add("The range is forecast +/- z x sigma x sqrt(month ahead), with z from the SKU's service level.");
 
         var list = new ListView { X = 1, Y = ChartHeight + 1, Width = Dim.Fill(1), Height = Dim.Fill(3) };

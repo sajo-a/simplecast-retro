@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Plan figures in whole units** on the screens, in the Excel export and in the AI
+  request: safety stock and order-up-to level rounded up, lead-time demand to the nearest
+  unit, days of cover rounded down, and the reorder point as the highest whole stock that
+  still orders. The maths is unchanged and no order or status changes (ADR-002). The
+  export's raw order column is now *Order before rounding (working figure)*.
+- **Monthly forecasts are labelled as averages** (*Avg/month* on the forecast detail,
+  *Average forecast* in the export) and keep one decimal.
+- **AI quantities are whole units**: a suggested order or extra safety stock of 25.5 is
+  rounded up to 26.
+- **Security:** System.Text.Json is pinned to 11.0.1 for CVE-2026-128145.
+
 ## 1.1.0 (2026-12-07)
 
 - **Notes** on the organisation, on SKUs and on sales months. The organisation note

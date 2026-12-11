@@ -443,6 +443,16 @@ IP  = 50                         ≤ ROP, so an order is due
 order = 246.52 - 50 = 196.52     rounded up to 197
 ```
 
+**How the figures are shown.** The maths keeps full precision, but nobody buys 0.52 of
+an item, so the screens, the Excel export and the AI request show the plan in whole
+units ([ADR-002](docs/adr/002-readable-whole-unit-plan.md)): safety stock and
+order-up-to level rounded up, lead-time demand to the nearest unit, days of cover rounded
+down, and the reorder point as the highest whole stock position that still orders. In the
+example above that reads safety stock **47**, reorder point **146** (order at 146 or
+below), order-up-to **247**, order **197**. Monthly forecasts are averages, so they keep
+one decimal. No order or status changes because of this; the export's *Order before
+rounding (working figure)* column shows the exact step.
+
 The full rules, edge cases and golden test cases are in
 [docs/methods/forecasting.md](docs/methods/forecasting.md) and
 [docs/methods/planning.md](docs/methods/planning.md). AI insights (optional) never feed

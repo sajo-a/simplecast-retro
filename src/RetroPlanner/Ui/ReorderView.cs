@@ -137,8 +137,8 @@ internal sealed class ReorderView : Window
             ["On order"] = p => Num(p.Sku.OnOrder ?? 0),
             ["Lead time"] = p => $"{p.LeadTimeDays:0.#} d",
             ["Service"] = p => $"{p.ServiceLevel * 100:0.##}%",
-            ["Safety"] = p => p.Result is { } r ? Num(r.SafetyStock) : string.Empty,
-            ["Reorder pt"] = p => p.Result is { } r ? Num(r.ReorderPoint) : string.Empty,
+            ["Safety"] = p => p.Result is { } r ? Num(r.Readable.SafetyStock) : string.Empty,
+            ["Reorder pt"] = p => p.Result is { } r ? Num(r.Readable.ReorderPoint) : string.Empty,
             ["Cover"] = p => Cover(p),
             ["Order"] = p => p.Status is PlanStatus.OrderNow or PlanStatus.Ok ? Num(p.OrderQuantity) : string.Empty,
             ["MOQ/pack"] = p => Rounding(p.Sku),
@@ -223,7 +223,7 @@ internal sealed class ReorderView : Window
     {
         PlanStatus.NoStockCount or PlanStatus.ForecastTooShort => string.Empty,
         PlanStatus.NoDemand => "no demand",
-        _ when p.CoverDays is double d => $"{d:0} d",
+        _ when p.CoverDays is double d => $"{Math.Floor(d):0} d",
         _ => $"{p.Forecast.Months.Count * 30}+ d",
     };
 

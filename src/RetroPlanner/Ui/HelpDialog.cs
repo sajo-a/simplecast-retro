@@ -119,6 +119,8 @@ internal static class HelpDialog
 
             Days of cover is how many days the stock lasts against the forecast.
 
+            Figures are shown in whole units: safety stock and order-up-to level rounded up, days of cover rounded down, and the reorder point as the highest whole stock that still orders (31.35 shows as 31: order at 31 or below). The maths keeps full precision, so no order changes. Monthly forecasts are averages and keep one decimal.
+
             A SKU with no stock count, a forecast of 0, or a forecast shorter than the lead time plus review period is flagged instead of ordered.
             """),
         ("Reading the chart", $"""

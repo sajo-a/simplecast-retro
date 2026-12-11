@@ -21,7 +21,11 @@ public sealed record PlanningResult(
     double InventoryPosition,
     bool AtOrBelowReorderPoint,
     double RawOrderQuantity,
-    double SuggestedOrder);
+    double SuggestedOrder)
+{
+    /// <summary>The same plan in whole units, for screens, the export and the AI request.</summary>
+    public ReadableFigures Readable => ReadableFigures.From(this);
+}
 
 /// <summary>Planning range for one future month.</summary>
 public readonly record struct PlanningRangePoint(int Month, double Forecast, double Low, double High);

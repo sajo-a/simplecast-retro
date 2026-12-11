@@ -144,10 +144,10 @@ public sealed class ExportBuilder(Database db)
         };
         for (int i = 0; i < f.Months.Count && i < run.Horizon; i++)
         {
-            row[f.Months[i].Period] = Round(f.Months[i].Forecast, 2);
+            row[f.Months[i].Period] = Round(f.Months[i].Forecast, 1);
         }
 
-        row["Total"] = Round(f.Months.Sum(m => m.Forecast), 2);
+        row["Total"] = Round(f.Months.Sum(m => m.Forecast), 1);
         return row;
     }
 
@@ -157,9 +157,9 @@ public sealed class ExportBuilder(Database db)
             ["SKU"] = p.Forecast.SkuCode,
             ["Month"] = m.Period,
             ["Months ahead"] = i + 1,
-            ["Forecast"] = Round(m.Forecast, 2),
-            ["Range low"] = Round(m.Low, 2),
-            ["Range high"] = Round(m.High, 2),
+            ["Average forecast"] = Round(m.Forecast, 1),
+            ["Range low"] = Round(m.Low, 1),
+            ["Range high"] = Round(m.High, 1),
         });
 
     private static IEnumerable<Dictionary<string, object?>> ScoreRows(SkuPlan p)
@@ -189,6 +189,7 @@ public sealed class ExportBuilder(Database db)
         return ordered.Select(p =>
         {
             var r = p.Result;
+            var w = r?.Readable;
             bool counted = p.Status is PlanStatus.OrderNow or PlanStatus.Ok;
             return new Dictionary<string, object?>
             {
@@ -202,14 +203,14 @@ public sealed class ExportBuilder(Database db)
                 ["Service level"] = p.ServiceLevel,
                 ["Service level source"] = p.ServiceLevelIsDefault ? "default" : "SKU",
                 ["Sigma"] = Round(p.Forecast.Sigma, 2),
-                ["Safety stock"] = r is null ? null : Round(r.SafetyStock, 2),
-                ["Lead-time demand"] = r is null ? null : Round(r.LeadTimeDemand, 2),
-                ["Reorder point"] = r is null ? null : Round(r.ReorderPoint, 2),
-                ["Order-up-to level"] = r is null ? null : Round(r.OrderUpToLevel, 2),
-                ["Days of cover"] = p.CoverDays is double d ? Round(d, 1) : null,
+                ["Safety stock"] = w?.SafetyStock,
+                ["Lead-time demand"] = w?.LeadTimeDemand,
+                ["Reorder point"] = w?.ReorderPoint,
+                ["Order-up-to level"] = w?.OrderUpToLevel,
+                ["Days of cover"] = p.CoverDays is double d ? Math.Floor(d) : null,
                 ["MOQ"] = p.Sku.Moq,
                 ["Pack size"] = p.Sku.PackSize,
-                ["Order before rounding"] = counted && r is not null ? Round(r.RawOrderQuantity, 2) : null,
+                ["Order before rounding (working figure)"] = counted && r is not null ? Round(r.RawOrderQuantity, 2) : null,
                 ["Suggested order"] = counted ? p.OrderQuantity : null,
             };
         }).ToList();

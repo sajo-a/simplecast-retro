@@ -152,9 +152,9 @@ public sealed record AiPayload(string System, string User, IReadOnlyList<string>
                 ["months"] = new JsonArray(f.Months.Select(m => (JsonNode)new JsonObject
                 {
                     ["month"] = m.Period,
-                    ["forecast"] = Round(m.Forecast),
-                    ["low"] = Round(m.Low),
-                    ["high"] = Round(m.High),
+                    ["forecast"] = OneDecimal(m.Forecast),
+                    ["low"] = OneDecimal(m.Low),
+                    ["high"] = OneDecimal(m.High),
                 }).ToArray()),
             },
             ["plan"] = Plan(plan),
@@ -198,9 +198,11 @@ public sealed record AiPayload(string System, string User, IReadOnlyList<string>
         };
         if (p.Result is { } r)
         {
-            o["safety_stock"] = Round(r.SafetyStock);
-            o["reorder_point"] = Round(r.ReorderPoint);
-            o["order_up_to_level"] = Round(r.OrderUpToLevel);
+            // Whole units, as the planner reads them (ADR 002).
+            var w = r.Readable;
+            o["safety_stock"] = w.SafetyStock;
+            o["reorder_point"] = w.ReorderPoint;
+            o["order_up_to_level"] = w.OrderUpToLevel;
             if (p.Status != PlanStatus.NoStockCount)
             {
                 o["inventory_position"] = Round(r.InventoryPosition);
@@ -208,9 +210,12 @@ public sealed record AiPayload(string System, string User, IReadOnlyList<string>
         }
 
         o["suggested_order_now"] = Round(p.OrderQuantity);
-        o["days_of_cover"] = Round(p.CoverDays);
+        o["days_of_cover"] = p.CoverDays is double d ? Math.Floor(d) : null;
         return o;
     }
 
     private static double? Round(double? v) => v is double d ? Math.Round(d, 2) : null;
+
+    /// <summary>Monthly forecasts are averages, so they keep one decimal.</summary>
+    private static double OneDecimal(double v) => Math.Round(v, 1, MidpointRounding.AwayFromZero);
 }

@@ -102,6 +102,44 @@ public sealed class AiTests : IDisposable
     }
 
     [Fact]
+    public void The_plan_is_sent_and_exported_in_whole_units_and_forecasts_as_one_decimal_averages()
+    {
+        string user = Payload("A-100").User;
+        var item = JsonNode.Parse(user[user.IndexOf('[')..])!.AsArray()[0]!;
+        var plan = item["plan"]!;
+        foreach (string key in new[] { "safety_stock", "reorder_point", "order_up_to_level", "suggested_order_now", "days_of_cover" })
+        {
+            if (plan[key] is { } n)
+            {
+                double v = n.GetValue<double>();
+                Assert.True(v == Math.Floor(v), $"{key} should be whole but was {v}");
+            }
+        }
+
+        foreach (var m in item["forecast"]!["months"]!.AsArray())
+        {
+            double f = m!["forecast"]!.GetValue<double>();
+            Assert.Equal(Math.Round(f, 1), f);
+        }
+
+        var rows = new RetroPlanner.Data.Export.ExportBuilder(_t.Db).Build(_org)
+            .Single(s => s.Name == RetroPlanner.Data.Export.ExportBuilder.ReorderSheet).Rows;
+        Assert.NotEmpty(rows);
+        foreach (var row in rows)
+        {
+            foreach (string col in new[] { "Safety stock", "Lead-time demand", "Reorder point", "Order-up-to level", "Days of cover", "Suggested order" })
+            {
+                if (row[col] is double v)
+                {
+                    Assert.True(v == Math.Floor(v), $"{col} should be whole but was {v}");
+                }
+            }
+        }
+
+        Assert.True(rows[0].ContainsKey("Order before rounding (working figure)"));
+    }
+
+    [Fact]
     public void The_organisation_note_is_sent_once_before_the_items_and_left_out_when_blank()
     {
         Assert.DoesNotContain("Organisation note", Payload("A-100").User);
@@ -147,7 +185,7 @@ public sealed class AiTests : IDisposable
         var a = Assert.Single(answer!.Skus);
         Assert.Equal("A-100", a.SkuCode);
         Assert.Equal("Order more. Soon.", a.Advice);
-        Assert.Equal(25.5, a.SuggestedOrder);
+        Assert.Equal(26, a.SuggestedOrder); // nobody buys half a unit: rounded up (ADR 002)
         Assert.Null(a.ExtraSafetyStock);
         Assert.Equal(["Snow"], a.Reasons);
         Assert.Contains(answer.Problems, p => p.Contains("ZZZ"));

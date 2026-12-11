@@ -440,7 +440,7 @@ internal static class AiResultDialog
             ["SKU"] = s => s.SkuCode,
             ["Plan status"] = s => plans.TryGetValue(s.SkuCode, out var p) ? ExportBuilder.StatusText(p) : "not in forecast",
             ["Plan order"] = s => plans.TryGetValue(s.SkuCode, out var p) ? Whole(p.OrderQuantity) : string.Empty,
-            ["Plan safety"] = s => plans.TryGetValue(s.SkuCode, out var p) && p.Result is { } r ? Whole(r.SafetyStock) : string.Empty,
+            ["Plan safety"] = s => plans.TryGetValue(s.SkuCode, out var p) && p.Result is { } r ? Whole(r.Readable.SafetyStock) : string.Empty,
             ["AI order"] = s => s.SuggestedOrder is double d ? Num(d) : "-",
             ["AI +safety"] = s => s.ExtraSafetyStock is double d ? Num(d) : "-",
             ["AI advice"] = s => s.Advice,
