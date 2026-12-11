@@ -34,11 +34,6 @@ telemetry.
 monthly, today from a spreadsheet. It needs Windows 10 or 11 (64-bit). It plans in months,
 not days or weeks, and does not model variable supplier lead times.
 
-**Accuracy:** on synthetic test data, forecast error is 28% to 44% lower than the simple
-web tool RetroPlanner replaced. It has not yet been benchmarked on a public dataset. See
-[docs/accuracy-comparison.md](docs/accuracy-comparison.md) for how this was measured and
-its limits.
-
 ## Privacy
 
 RetroPlanner makes no network connections unless you send a request to your own AI
