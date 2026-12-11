@@ -57,10 +57,10 @@ control, so the client never runs.
 ## Download
 
 From the [Releases](https://github.com/sajo-a/simplecast-retro/releases) page, download
-`RetroPlanner-1.1.0-win-x64.zip` and its `.sha256` file. Check the zip before opening it:
+`RetroPlanner-1.1.1-win-x64.zip` and its `.sha256` file. Check the zip before opening it:
 
 ```powershell
-(Get-FileHash .\RetroPlanner-1.1.0-win-x64.zip -Algorithm SHA256).Hash
+(Get-FileHash .\RetroPlanner-1.1.1-win-x64.zip -Algorithm SHA256).Hash
 ```
 
 The result must match the text in the `.sha256` file (ignoring upper and lower case).

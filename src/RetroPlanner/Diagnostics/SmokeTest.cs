@@ -18,6 +18,7 @@ internal static class SmokeTest
         int failures = 0;
 
         output.WriteLine($"{AppInfo.Name} {AppInfo.Version} smoke test");
+        failures += Check(output, ".NET runtime", () => $"{Environment.Version} ({System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription})");
         failures += Check(output, "SQLite write and read", () => SqliteRoundTrip(Path.Combine(folder, "smoke.db")));
         failures += Check(output, "Excel write and read", () => ExcelRoundTrip(Path.Combine(folder, "smoke.xlsx")));
 

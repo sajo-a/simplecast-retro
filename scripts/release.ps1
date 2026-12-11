@@ -20,8 +20,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 $exe = Join-Path $root 'publish\win-x64\RetroPlanner.exe'
 $reported = & $exe --version
 if ($reported -notmatch [regex]::Escape($version)) { throw "The exe reports '$reported', expected $version." }
-& $exe --smoke-test | Out-Host
+$smoke = & $exe --smoke-test
+$smoke | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'The packaged exe failed its smoke test.' }
+
+[xml]$profile = Get-Content (Join-Path $root 'src\RetroPlanner\Properties\PublishProfiles\win-x64.pubxml')
+$runtime = $profile.Project.PropertyGroup.RuntimeFrameworkVersion
+if (-not $runtime) { throw 'No <RuntimeFrameworkVersion> in the win-x64 publish profile.' }
+if (-not ($smoke -match "\.NET runtime: $([regex]::Escape($runtime)) ")) { throw "The exe does not run on the pinned .NET runtime $runtime." }
 
 $name = "RetroPlanner-$version-win-x64"
 $out = Join-Path $root 'publish\release'

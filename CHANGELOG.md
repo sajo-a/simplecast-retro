@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (2026-12-11)
 
+- **Security:** the exe now carries .NET runtime 10.0.16, which fixes the denial-of-service
+  flaw CVE-2026-128145 in the runtime that 1.1.0 carried (10.0.10). The smoke test reports
+  the runtime, and the release script refuses a build without the pinned one.
 - **Plan figures in whole units** on the screens, in the Excel export and in the AI
   request: safety stock and order-up-to level rounded up, lead-time demand to the nearest
   unit, days of cover rounded down, and the reorder point as the highest whole stock that
@@ -11,7 +14,7 @@
   *Average forecast* in the export) and keep one decimal.
 - **AI quantities are whole units**: a suggested order or extra safety stock of 25.5 is
   rounded up to 26.
-- **Security:** System.Text.Json is pinned to 11.0.1 for CVE-2026-128145.
+- **Security:** System.Text.Json is pinned to 11.0.1 for the same flaw.
 
 ## 1.1.0 (2026-12-07)
 
